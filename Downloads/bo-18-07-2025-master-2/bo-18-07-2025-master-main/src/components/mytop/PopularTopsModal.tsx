@@ -132,7 +132,7 @@ export default function PopularTopsModal({ isOpen, onClose, sharedTops = [], ini
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md mx-auto h-[90vh] p-0 gap-0 bg-background border-border">
+      <DialogContent className="max-w-md mx-auto max-h-[90vh] overflow-y-auto p-0 gap-0 bg-background border-border">
         <DialogHeader className="p-6 pb-4 border-b border-border/50">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl font-bold flex items-center gap-2">
