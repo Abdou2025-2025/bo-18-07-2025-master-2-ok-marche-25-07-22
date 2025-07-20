@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import {
   Vote,
   X
 } from "lucide-react";
+import { fetchPlayerByName } from "@/lib/utils";
 
 interface Player {
   id: string;
@@ -44,6 +45,39 @@ export const PlayerDetailsModal = ({
 
   if (!player) return null;
 
+  // State pour les stats API
+  const [playerStats, setPlayerStats] = useState<any>(null);
+  const [loadingStats, setLoadingStats] = useState(false);
+  const [statsError, setStatsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!player) return;
+    const cacheKey = `playerStats_${player.id}`;
+    const cache = localStorage.getItem(cacheKey);
+    let cacheData = null;
+    if (cache) {
+      try { cacheData = JSON.parse(cache); } catch {}
+    }
+    const now = Date.now();
+    if (cacheData && cacheData.timestamp && now - cacheData.timestamp < 24 * 60 * 60 * 1000) {
+      setPlayerStats(cacheData.stats);
+      setStatsError(null);
+      return;
+    }
+    setLoadingStats(true);
+    setStatsError(null);
+    fetchPlayerByName(player.name)
+      .then((data) => {
+        const stats = data?.response?.[0]?.statistics?.[0] || {};
+        const formatted = {
+          goals: stats.goals?.total ?? 0,
+          assists: stats.goals?.assists ?? 0,
+          matches: stats.games?.appearences ?? 0,
+          rating: stats.games?.rating ?? 0,
+          trophies: [], // Peut être enrichi si l'API le permet
+          whyFavorite: "Données issues de l'API Football."
+        };
+        setPlayerStats(formatted);
   // Données simulées pour les stats
   const playerStats = {
     goals: 28,
