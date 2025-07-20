@@ -166,26 +166,9 @@ const SPORTMONKS_API_KEY = import.meta.env.VITE_SPORTMONKS_API_KEY || 'VOTRE_CLE
  * @returns {Promise<any>} Données demandées
  */
 export async function fetchSportMonksPlayerData(playerId: string | number, type: 'stats' | 'media' | 'bookmaker'): Promise<any> {
-  let endpoint = '';
-  switch (type) {
-    case 'stats':
-      endpoint = `https://api.sportmonks.com/v3/football/players/${playerId}`;
-      break;
-    case 'media':
-      endpoint = `https://api.sportmonks.com/v3/football/players/${playerId}/probabilities`;
-      break;
-    case 'bookmaker':
-      endpoint = `https://api.sportmonks.com/v3/football/players/${playerId}/odds`;
-      break;
-    default:
-      throw new Error('Type de donnée non supporté');
-  }
+  const endpoint = `/api/sportmonks/${playerId}/${type}`;
   try {
-    const res = await fetch(endpoint, {
-      headers: {
-        'Authorization': `Bearer ${SPORTMONKS_API_KEY}`
-      }
-    });
+    const res = await fetch(endpoint);
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}: ${res.statusText}`);
     }
