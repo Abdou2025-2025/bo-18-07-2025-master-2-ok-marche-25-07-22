@@ -596,26 +596,6 @@ export default function Profile() {
                 <p className="text-sm leading-relaxed">{profile.bio}</p>
               )}
 
-              {/* Stats Row */}
-              <div className="flex items-center gap-6 pt-2">
-                <div className="text-center">
-                  <div className="text-xl font-bold">{followersCount.toLocaleString()}</div>
-                  <div className="text-xs text-muted-foreground">Followers</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold">{followingCount.toLocaleString()}</div>
-                  <div className="text-xs text-muted-foreground">Suivi</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold">{profile?.stats?.votes || 0}</div>
-                  <div className="text-xs text-muted-foreground">Votes</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xl font-bold">{profile?.stats?.posts || userPosts.length}</div>
-                  <div className="text-xs text-muted-foreground">Posts</div>
-                </div>
-              </div>
-
               {/* Action Buttons for own profile */}
               {isOwnProfile && (
                 <div className="flex gap-3 pt-4">
