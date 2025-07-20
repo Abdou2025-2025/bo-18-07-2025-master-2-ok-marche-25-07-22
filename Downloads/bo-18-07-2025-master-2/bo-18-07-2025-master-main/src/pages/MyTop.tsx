@@ -151,13 +151,13 @@ function MyTop() {
   const currentPlayer = playersData[currentPlayerIndex];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-black via-zinc-900 to-neutral-900 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-black via-zinc-900 to-neutral-900 relative overflow-x-hidden flex flex-col pb-24">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(251,191,36,0.1),transparent_50%)]" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(251,191,36,0.05),transparent_40%)]" />
       
       {/* Header moderne style Tinder */}
-      <header className="relative z-10 px-6 pt-12 pb-6">
+      <header className="relative z-10 px-4 pt-8 pb-4 sm:px-6 sm:pt-12 sm:pb-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-gradient-to-r from-primary to-accent rounded-full flex items-center justify-center">
@@ -191,22 +191,18 @@ function MyTop() {
       </header>
 
       {/* Zone de swipe moderne */}
-      <div className="flex-1 flex items-center justify-center px-6 py-8">
+      <div className="flex-1 flex flex-col items-center justify-center px-2 py-4 gap-4 w-full max-w-md mx-auto">
         {currentPlayer ? (
-          <SwipeCards
-            players={[currentPlayer]}
-            onLike={handleLike}
-            onDislike={handleDislike}
-            likedIds={likedPlayers.map(p => p.id)}
-            isAnimating={isAnimating}
-            swipeDirection={swipeDirection}
-          />
-        ) : (
-          <div className="text-center text-white">
-            <Trophy className="w-16 h-16 mx-auto mb-4 text-primary" />
-            <p className="text-xl font-bold mb-2">Tous les joueurs vus !</p>
-            <p className="text-zinc-400">Créez votre top ou recommencez</p>
+          <div className="w-full flex justify-center">
+            <SwipeCards
+              players={[currentPlayer]}
+              onLike={handleLike}
+              onDislike={handleDislike}
+              likedIds={likedPlayers.map(p => p.id)}
+            />
           </div>
+        ) : (
+          <div className="text-center text-white opacity-70">Plus de joueurs à swiper !</div>
         )}
       </div>
 
@@ -254,23 +250,17 @@ function MyTop() {
 
       {/* Liked players preview */}
       {likedPlayers.length > 0 && (
-        <div className="fixed top-24 right-6 z-10">
-          <div className="bg-black/60 backdrop-blur-md rounded-2xl p-3 border border-white/10">
-            <div className="flex items-center gap-2 mb-2">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span className="text-white text-sm font-medium">Vos favoris</span>
+        <div className="w-full px-2 mt-4 flex flex-wrap gap-2 justify-center">
+          {likedPlayers.map((player, idx) => (
+            <div key={player.id} className="bg-black/60 rounded-xl border border-primary/20 flex items-center gap-2 px-3 py-2 min-w-[120px] max-w-[160px]">
+              <img src={player.photo} alt={player.name} className="w-8 h-8 rounded-full object-cover border border-white/10" />
+              <div className="flex-1">
+                <div className="text-xs text-white font-semibold truncate">{player.name}</div>
+                <div className="text-[10px] text-zinc-400 truncate">{player.club}</div>
+              </div>
+              <button onClick={() => handleRemoveLike(player.id)} className="text-red-400 text-xs ml-2">✕</button>
             </div>
-            <div className="flex gap-1">
-              {likedPlayers.map((player, index) => (
-                <div key={player.id} className="w-8 h-8 rounded-full overflow-hidden border-2 border-primary/50">
-                  <img src={player.photo} alt={player.name} className="w-full h-full object-cover" />
-                </div>
-              ))}
-              {Array.from({ length: 5 - likedPlayers.length }).map((_, i) => (
-                <div key={i} className="w-8 h-8 rounded-full bg-white/10 border-2 border-white/20" />
-              ))}
-            </div>
-          </div>
+          ))}
         </div>
       )}
 
