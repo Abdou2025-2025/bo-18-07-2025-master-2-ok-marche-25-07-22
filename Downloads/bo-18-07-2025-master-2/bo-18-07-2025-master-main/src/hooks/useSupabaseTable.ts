@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase, storage } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/supabase";
 
 export function useSupabaseTable<T = any>(
   table: string, 
