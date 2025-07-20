@@ -15,7 +15,7 @@ interface FeatureFlagsContextType {
   setIsAdmin: (value: boolean) => void;
 }
 
-const defaultFlags: FeatureFlags = {
+export const defaultFeatureFlags: FeatureFlags = {
   showChat: true,
   showLegends: true,
   showClub: true,
@@ -35,8 +35,9 @@ export const useFeatureFlags = () => {
 
 export const FeatureFlagsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [flags, setFlags] = useState<FeatureFlags>(() => {
-    const saved = localStorage.getItem('featureFlags');
-    return saved ? JSON.parse(saved) : defaultFlags;
+    // Charger les flags depuis le localStorage ou utiliser les valeurs par défaut (tous à true)
+    const stored = localStorage.getItem('featureFlags');
+    return stored ? JSON.parse(stored) : { ...defaultFeatureFlags };
   });
 
   const [isAdmin, setIsAdmin] = useState(() => {
