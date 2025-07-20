@@ -9,6 +9,7 @@ import { useSupabaseTable } from "@/hooks/useSupabaseTable";
 import { PlayerDetailsModal } from "@/components/ui/player-details-modal";
 import type { Player } from "@/types";
 import { fetchSportMonksPlayerData } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
 export default function Ranking() {
   const [activeTab, setActiveTab] = useState("community");
@@ -16,6 +17,7 @@ export default function Ranking() {
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [mediaProbs, setMediaProbs] = useState<Record<string, number>>({});
   const [bookmakerOdds, setBookmakerOdds] = useState<Record<string, number>>({});
+  const [votesCountByPlayerId, setVotesCountByPlayerId] = useState<Record<string, number>>({});
 
   // Charger les 30 joueurs depuis Supabase
   const {
@@ -24,6 +26,28 @@ export default function Ranking() {
     error: playersError,
     usingLocalStorage
   } = useSupabaseTable<Player>('players', undefined, 'id, slug, name, position, club, photo, votes, country, age, ranking, trend');
+
+  // Charger tous les votes groupés par player_id
+  useEffect(() => {
+    let cancelled = false;
+    const fetchVotes = async () => {
+      if (!playersData) return;
+      const { data, error } = await supabase
+        .from('user_votes')
+        .select('player_id, count:id', { count: 'exact' })
+        .group('player_id');
+      if (!cancelled && data) {
+        const counts: Record<string, number> = {};
+        data.forEach((row: any) => {
+          counts[row.player_id] = row.count;
+        });
+        setVotesCountByPlayerId(counts);
+      }
+    };
+    fetchVotes();
+    const interval = setInterval(fetchVotes, 10000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [playersData]);
 
   // Charger les probabilités médias et cotes bookmakers en temps réel
   useEffect(() => {
@@ -341,7 +365,7 @@ export default function Ranking() {
                             {activeTab === "community" && (
                               <>
                                 <Users className="w-3 h-3 text-primary" />
-                                <span className="text-xs text-primary font-medium">{player.votes}</span>
+                                <span className="text-xs text-primary font-medium">{votesCountByPlayerId[player.id] ?? 0}</span>
                               </>
                             )}
                             {activeTab === "media" && (
