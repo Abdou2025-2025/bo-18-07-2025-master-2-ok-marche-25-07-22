@@ -8,6 +8,7 @@ import { Trophy, Medal, Award, TrendingUp, Users, Newspaper } from "lucide-react
 import { useSupabaseTable } from "@/hooks/useSupabaseTable";
 import { PlayerDetailsModal } from "@/components/ui/player-details-modal";
 import type { Player } from "@/types";
+import { fetchSportMonksPlayerData } from "@/lib/utils";
 
 // Fonction pour récupérer les votes utilisateurs depuis le localStorage
 function getUserVotesRanking() {
@@ -23,7 +24,9 @@ export default function Ranking() {
   const [activeTab, setActiveTab] = useState("community");
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
-  
+  const [mediaProbs, setMediaProbs] = useState<Record<string, number>>({});
+  const [bookmakerOdds, setBookmakerOdds] = useState<Record<string, number>>({});
+
   // Charger les 30 joueurs depuis Supabase
   const {
     data: playersData,
@@ -31,6 +34,33 @@ export default function Ranking() {
     error: playersError,
     usingLocalStorage
   } = useSupabaseTable<Player>('players', undefined, 'id, slug, name, position, club, photo, votes, country, age, ranking, trend');
+
+  // Charger les probabilités médias et cotes bookmakers en temps réel
+  useEffect(() => {
+    let cancelled = false;
+    const fetchAll = async () => {
+      if (activeTab === "media" && playersData) {
+        const results: Record<string, number> = {};
+        await Promise.all(playersData.map(async (p) => {
+          const data = await fetchSportMonksPlayerData(p.id, "media");
+          // Adapter selon structure API SportMonks
+          results[p.id] = data?.data?.[0]?.probability ?? null;
+        }));
+        if (!cancelled) setMediaProbs(results);
+      }
+      if (activeTab === "bookmakers" && playersData) {
+        const results: Record<string, number> = {};
+        await Promise.all(playersData.map(async (p) => {
+          const data = await fetchSportMonksPlayerData(p.id, "bookmaker");
+          // Adapter selon structure API SportMonks
+          results[p.id] = data?.data?.[0]?.odds ?? null;
+        }));
+        if (!cancelled) setBookmakerOdds(results);
+      }
+    };
+    fetchAll();
+    return () => { cancelled = true; };
+  }, [activeTab, playersData]);
 
   // Créer les différents classements à partir des données Supabase
   const createRankings = (players: Player[]) => {
@@ -321,12 +351,24 @@ export default function Ranking() {
                         
                         <div className="text-right">
                           <div className="flex items-center gap-1">
-                            <span className="text-sm font-medium">
-                              {player.percentage}%
-                            </span>
-                            <span className={`text-xs ${getTrendColor(player.trend)}`}>
-                              {player.trend}
-                            </span>
+                            {activeTab === "community" && (
+                              <>
+                                <Users className="w-3 h-3 text-primary" />
+                                <span className="text-xs text-primary font-medium">{player.votes}</span>
+                              </>
+                            )}
+                            {activeTab === "media" && (
+                              <>
+                                <Newspaper className="w-3 h-3 text-blue-500" />
+                                <span className="text-xs text-blue-500 font-medium">{mediaProbs[player.id] !== undefined ? mediaProbs[player.id] + '%' : '…'}</span>
+                              </>
+                            )}
+                            {activeTab === "bookmakers" && (
+                              <>
+                                <TrendingUp className="w-3 h-3 text-green-500" />
+                                <span className="text-xs text-green-500 font-medium">{bookmakerOdds[player.id] !== undefined ? bookmakerOdds[player.id] : '…'}</span>
+                              </>
+                            )}
                           </div>
                           <div className="text-xs text-muted-foreground">
                             {(player.points !== undefined ? player.points : 0).toLocaleString()}
