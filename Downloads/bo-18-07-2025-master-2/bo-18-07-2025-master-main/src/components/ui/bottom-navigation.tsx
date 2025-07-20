@@ -10,7 +10,8 @@ export const BottomNavigation = () => {
     { icon: Home, label: "Accueil", path: "/" },
     ...(flags.showRanking ? [{ icon: Trophy, label: "Classement", path: "/ranking" }] : []),
     ...(flags.showLegends ? [{ icon: Crown, label: "Légendes", path: "/legends" }] : []),
-    ...(flags.showClub ? [{ icon: Users, label: "Club", path: "/club" }] : []),
+    // Forcer l'affichage du lien Club
+    { icon: Users, label: "Club", path: "/club" },
     ...(flags.showChat ? [{ icon: MessageCircle, label: "Chat", path: "/chat" }] : []),
     ...(flags.showMyTop ? [{ icon: Trophy, label: "MyTop", path: "/mytop" }] : []),
     { icon: User, label: "Profil", path: "/profile" },
