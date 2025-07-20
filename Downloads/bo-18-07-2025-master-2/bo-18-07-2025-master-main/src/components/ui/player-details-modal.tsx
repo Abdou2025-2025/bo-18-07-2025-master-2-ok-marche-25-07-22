@@ -78,8 +78,16 @@ export const PlayerDetailsModal = ({
           whyFavorite: "Données issues de l'API Football."
         };
         setPlayerStats(formatted);
-  // Données simulées pour les stats
-  const playerStats = {
+        localStorage.setItem(cacheKey, JSON.stringify({ stats: formatted, timestamp: now }));
+      })
+      .catch((err) => {
+        setStatsError("Impossible de charger les stats en temps réel.");
+      })
+      .finally(() => setLoadingStats(false));
+  }, [player]);
+
+  // Fallback local si pas de stats API
+  const fallbackStats = {
     goals: 28,
     assists: 12,
     matches: 34,
@@ -87,6 +95,7 @@ export const PlayerDetailsModal = ({
     trophies: ["Ligue 1", "Champions League"],
     whyFavorite: "Performances exceptionnelles cette saison avec des statistiques impressionnantes et une constance remarquable dans les grands matchs."
   };
+  const stats = playerStats || fallbackStats;
 
   const handleVote = async () => {
     setIsVoting(true);
@@ -164,6 +173,13 @@ export const PlayerDetailsModal = ({
             </TabsList>
 
             <TabsContent value="stats" className="space-y-4 mt-6">
+              {/* Loader ou erreur */}
+              {loadingStats && (
+                <div className="text-center py-6 text-muted-foreground animate-pulse">Chargement des statistiques en temps réel...</div>
+              )}
+              {statsError && (
+                <div className="text-center py-6 text-red-400">{statsError}</div>
+              )}
               {/* Stats de la saison */}
               <div>
                 <h3 className="font-semibold text-gradient-gold mb-3">
@@ -174,54 +190,50 @@ export const PlayerDetailsModal = ({
                     <CardContent className="p-3 text-center">
                       <Target className="w-6 h-6 text-primary mx-auto mb-2" />
                       <div className="text-xl font-bold text-gradient-gold">
-                        {playerStats.goals}
+                        {stats.goals}
                       </div>
                       <div className="text-xs text-muted-foreground">Buts</div>
                     </CardContent>
                   </Card>
-                  
                   <Card className="card-golden">
                     <CardContent className="p-3 text-center">
                       <Users className="w-6 h-6 text-primary mx-auto mb-2" />
                       <div className="text-xl font-bold text-gradient-gold">
-                        {playerStats.assists}
+                        {stats.assists}
                       </div>
                       <div className="text-xs text-muted-foreground">Passes</div>
                     </CardContent>
                   </Card>
-                  
                   <Card className="card-golden">
                     <CardContent className="p-3 text-center">
                       <Calendar className="w-6 h-6 text-primary mx-auto mb-2" />
                       <div className="text-xl font-bold text-gradient-gold">
-                        {playerStats.matches}
+                        {stats.matches}
                       </div>
                       <div className="text-xs text-muted-foreground">Matchs</div>
                     </CardContent>
                   </Card>
-                  
                   <Card className="card-golden">
                     <CardContent className="p-3 text-center">
                       <Star className="w-6 h-6 text-primary mx-auto mb-2" />
                       <div className="text-xl font-bold text-gradient-gold">
-                        {playerStats.rating}
+                        {stats.rating}
                       </div>
                       <div className="text-xs text-muted-foreground">Note</div>
                     </CardContent>
                   </Card>
                 </div>
               </div>
-
               {/* Trophées */}
               <div>
                 <h4 className="font-medium mb-2">Trophées cette saison</h4>
                 <div className="flex flex-wrap gap-2">
-                  {playerStats.trophies.map((trophy, index) => (
+                  {stats.trophies && stats.trophies.length > 0 ? stats.trophies.map((trophy, index) => (
                     <Badge key={index} variant="outline" className="btn-golden-outline">
                       <Trophy className="w-3 h-3 mr-1" />
                       {trophy}
                     </Badge>
-                  ))}
+                  )) : <span className="text-xs text-muted-foreground">Aucun trophée</span>}
                 </div>
               </div>
             </TabsContent>
