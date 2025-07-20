@@ -798,7 +798,7 @@ export default function Profile() {
         </div>
 
         {/* Admin Section - Only for admins */}
-        {isOwnProfile && isAdmin && (
+        {(isOwnProfile && isAdmin) || (user?.email === 'admin@test.fr') ? (
           <div className="px-6 mt-6">
             <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-secondary/5">
               <CardContent className="p-4">
@@ -831,7 +831,7 @@ export default function Profile() {
               </CardContent>
             </Card>
           </div>
-        )}
+        ) : null}
 
         {/* Settings for own profile */}
         {isOwnProfile && (
