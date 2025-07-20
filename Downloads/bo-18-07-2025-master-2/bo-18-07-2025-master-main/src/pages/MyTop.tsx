@@ -18,6 +18,7 @@ function MyTop() {
   const [currentPlayerIndex, setCurrentPlayerIndex] = useState(0);
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | null>(null);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [popularTab, setPopularTab] = useState<'trending' | 'recent' | 'my-tops'>('trending');
   const { toast } = useToast();
 
   // Charger les joueurs depuis Supabase
@@ -35,39 +36,30 @@ function MyTop() {
         title: "🏆 Top 3 prêt !",
         description: "Créez votre Top 3 personnalisé maintenant",
       });
-    } else if (likedPlayers.length === 5) {
-      setShowCreateModal(true);
-      toast({
-        title: "🌟 Top 5 exceptionnel !",
-        description: "Votre sélection de 5 joueurs est parfaite",
-      });
     }
   }, [likedPlayers.length, toast]);
 
   const handleLike = (player: Player) => {
-    if (likedPlayers.length >= 5) {
+    if (likedPlayers.length >= 3) {
       toast({
         title: "✋ Limite atteinte",
-        description: "Maximum 5 joueurs dans votre top",
+        description: "Maximum 3 joueurs dans votre Top 3",
         variant: "destructive"
       });
       return;
     }
-
     if (!likedPlayers.find(p => p.id === player.id)) {
       setLikedPlayers(prev => [...prev, player]);
       setSwipeDirection('right');
       setIsAnimating(true);
-      
       setTimeout(() => {
         setCurrentPlayerIndex(prev => (prev + 1) % playersData.length);
         setIsAnimating(false);
         setSwipeDirection(null);
       }, 300);
-
       toast({
         title: `❤️ ${player.name} ajouté !`,
-        description: `${likedPlayers.length + 1}/5 joueurs dans votre top`,
+        description: `${likedPlayers.length + 1}/3 joueurs dans votre Top 3`,
       });
     }
   };
@@ -101,9 +93,9 @@ function MyTop() {
       userId: "current-user",
       userName: "Vous",
       userAvatar: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=50&h=50&fit=crop",
-      title: `Mon Top ${orderedPlayers.length} personnalisé`,
+      title: `Mon Top 3 personnalisé`,
       players: orderedPlayers,
-      topType: orderedPlayers.length === 3 ? "top3" : "top5",
+      topType: "top3",
       likes: 0,
       shares: 0,
       createdAt: new Date(),
@@ -111,14 +103,13 @@ function MyTop() {
       comments: [],
       commentCount: 0
     };
-    
     setMySharedTops(prev => [newTop, ...prev]);
     setShowCreateModal(false);
+    setPopularTab('my-tops');
     setShowPopularModal(true);
-    
     toast({
-      title: "🎉 Top créé avec succès !",
-      description: `Votre Top ${orderedPlayers.length} a été publié`,
+      title: "🎉 Top 3 créé avec succès !",
+      description: `Votre Top 3 a été publié`,
     });
   };
 
@@ -155,42 +146,35 @@ function MyTop() {
       {/* Background Effects */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(251,191,36,0.1),transparent_50%)]" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(251,191,36,0.05),transparent_40%)]" />
-      
-      {/* Header moderne style Tinder */}
-      <header className="relative z-10 px-4 pt-8 pb-4 sm:px-6 sm:pt-12 sm:pb-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-r from-primary to-accent rounded-full flex items-center justify-center">
-              <Flame className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-white">Swipe ton Ballon d'Or</h1>
-              <p className="text-sm text-zinc-400">Trouve tes favoris 2025</p>
-            </div>
-          </div>
-          
-          {/* Compteur de likes style moderne */}
-          <div className="flex items-center gap-2">
-            <div className="bg-black/40 backdrop-blur-md rounded-full px-4 py-2 border border-white/10">
-              <div className="flex items-center gap-2">
-                <Heart className="w-5 h-5 text-pink-500" />
-                <span className="text-white font-bold">{likedPlayers.length}</span>
-                <span className="text-zinc-400 text-sm">/5</span>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Progress bar */}
-        <div className="mt-6 bg-white/10 rounded-full h-2 overflow-hidden">
-          <div 
+      {/* Header social moderne */}
+      <header className="relative z-10 px-4 pt-8 pb-4 flex flex-col gap-3 items-center sm:px-6 sm:pt-12 sm:pb-6">
+        <div className="flex items-center gap-3 w-full justify-between">
+          <div className="flex items-center gap-3">
+            <img src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=50&h=50&fit=crop" alt="avatar" className="w-10 h-10 rounded-full border-2 border-primary/60 shadow" />
+            <div>
+              <h1 className="text-2xl font-bold text-white">Mon Top 3 Ballon d'Or</h1>
+              <p className="text-xs text-zinc-400">Sélectionne tes 3 favoris 2025</p>
+            </div>
+          </div>
+          <Button
+            className="rounded-full bg-gradient-to-r from-primary to-accent text-white font-bold shadow-lg px-4 py-2 text-sm hover:scale-105 transition"
+            onClick={() => setShowCreateModal(true)}
+            disabled={likedPlayers.length !== 3}
+          >
+            Créer mon Top 3
+          </Button>
+        </div>
+        {/* Progress bar moderne */}
+        <div className="w-full mt-2 bg-white/10 rounded-full h-2 overflow-hidden">
+          <div
             className="h-full bg-gradient-to-r from-pink-500 to-primary transition-all duration-500"
-            style={{ width: `${(likedPlayers.length / 5) * 100}%` }}
+            style={{ width: `${(likedPlayers.length / 3) * 100}%` }}
           />
         </div>
       </header>
 
-      {/* Zone de swipe moderne */}
+      {/* Zone de swipe moderne, social cards */}
       <div className="flex-1 flex flex-col items-center justify-center px-2 py-4 gap-4 w-full max-w-md mx-auto">
         {currentPlayer ? (
           <div className="w-full flex justify-center">
@@ -248,17 +232,16 @@ function MyTop() {
         </div>
       </div>
 
-      {/* Liked players preview */}
+      {/* Sélection façon bulle/story moderne */}
       {likedPlayers.length > 0 && (
-        <div className="w-full px-2 mt-4 flex flex-wrap gap-2 justify-center">
+        <div className="fixed bottom-20 left-0 right-0 z-20 flex justify-center gap-3 px-2">
           {likedPlayers.map((player, idx) => (
-            <div key={player.id} className="bg-black/60 rounded-xl border border-primary/20 flex items-center gap-2 px-3 py-2 min-w-[120px] max-w-[160px]">
-              <img src={player.photo} alt={player.name} className="w-8 h-8 rounded-full object-cover border border-white/10" />
-              <div className="flex-1">
-                <div className="text-xs text-white font-semibold truncate">{player.name}</div>
-                <div className="text-[10px] text-zinc-400 truncate">{player.club}</div>
+            <div key={player.id} className="flex flex-col items-center">
+              <div className="w-14 h-14 rounded-full border-4 border-primary/60 bg-white/10 flex items-center justify-center shadow-lg">
+                <img src={player.photo} alt={player.name} className="w-12 h-12 rounded-full object-cover" />
               </div>
-              <button onClick={() => handleRemoveLike(player.id)} className="text-red-400 text-xs ml-2">✕</button>
+              <div className="text-xs text-white mt-1 font-semibold truncate max-w-[60px] text-center">{player.name}</div>
+              <button onClick={() => handleRemoveLike(player.id)} className="text-red-400 text-xs mt-1">✕</button>
             </div>
           ))}
         </div>
@@ -268,17 +251,16 @@ function MyTop() {
       <CreateTop3Modal
         isOpen={showCreateModal}
         onClose={handleCloseCreate}
-        likedPlayers={likedPlayers}
-        onRemoveLike={handleRemoveLike}
-        onReorder={handleReorder}
+        players={likedPlayers}
         onValidate={handleValidateTop}
-        onContinueSwipe={handleContinueSwipe}
+        onContinue={handleContinueSwipe}
+        onReorder={handleReorder}
       />
-
       <PopularTopsModal
         isOpen={showPopularModal}
         onClose={handleClosePopular}
         sharedTops={mySharedTops}
+        initialTab={popularTab}
       />
     </div>
   );
