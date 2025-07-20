@@ -251,10 +251,11 @@ function MyTop() {
       <CreateTop3Modal
         isOpen={showCreateModal}
         onClose={handleCloseCreate}
-        players={likedPlayers}
-        onValidate={handleValidateTop}
-        onContinue={handleContinueSwipe}
+        likedPlayers={likedPlayers}
+        onRemoveLike={handleRemoveLike}
         onReorder={handleReorder}
+        onValidate={handleValidateTop}
+        onContinueSwipe={handleContinueSwipe}
       />
       <PopularTopsModal
         isOpen={showPopularModal}
