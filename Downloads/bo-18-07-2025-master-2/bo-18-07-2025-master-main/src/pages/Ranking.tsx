@@ -177,10 +177,9 @@ export default function Ranking() {
         )}
 
         {/* Onglet 'Classement réel' supprimé, on affiche toujours les autres */}
-        <>
-            {/* Top 3 Podium horizontal moderne */}
-            <div className="space-y-4">
-              <div className="text-center mb-6">
+        {/* Top 3 Podium horizontal moderne */}
+        <div className="space-y-4">
+            <div className="text-center mb-6">
                 <h2 className="text-xl font-bold text-gradient-gold mb-2">
                   🏆 Podium des Favoris - {activeTab === 'community' ? 'Votes Communauté' : activeTab === 'media' ? 'Classement Médias' : 'Cotes Bookmakers'}
                 </h2>
@@ -362,8 +361,7 @@ export default function Ranking() {
                 </div>
               </CardContent>
             </Card>
-          </>
-        )}
+          </div>
       </main>
       <PlayerDetailsModal
         player={selectedPlayer}
