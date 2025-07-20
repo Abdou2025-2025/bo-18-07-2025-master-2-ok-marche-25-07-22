@@ -156,3 +156,43 @@ if (import.meta.vitest) {
     expect(data.response[0].player.id).toBe(2);
   });
 }
+
+const SPORTMONKS_API_KEY = import.meta.env.VITE_SPORTMONKS_API_KEY || 'VOTRE_CLE_API_SPORTMONKS';
+
+/**
+ * Récupère les stats, probabilités médias ou cotes bookmakers d'un joueur via SportMonks
+ * @param {string|number} playerId
+ * @param {'stats'|'media'|'bookmaker'} type
+ * @returns {Promise<any>} Données demandées
+ */
+export async function fetchSportMonksPlayerData(playerId: string | number, type: 'stats' | 'media' | 'bookmaker'): Promise<any> {
+  let endpoint = '';
+  switch (type) {
+    case 'stats':
+      endpoint = `https://api.sportmonks.com/v3/football/players/${playerId}`;
+      break;
+    case 'media':
+      endpoint = `https://api.sportmonks.com/v3/football/players/${playerId}/probabilities`;
+      break;
+    case 'bookmaker':
+      endpoint = `https://api.sportmonks.com/v3/football/players/${playerId}/odds`;
+      break;
+    default:
+      throw new Error('Type de donnée non supporté');
+  }
+  try {
+    const res = await fetch(endpoint, {
+      headers: {
+        'Authorization': `Bearer ${SPORTMONKS_API_KEY}`
+      }
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    }
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.warn(`Failed to fetch SportMonks ${type} for player ${playerId}:`, error);
+    return null;
+  }
+}
