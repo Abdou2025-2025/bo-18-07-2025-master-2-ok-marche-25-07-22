@@ -234,14 +234,20 @@ function MyTop() {
 
       {/* Sélection façon bulle/story moderne */}
       {likedPlayers.length > 0 && (
-        <div className="fixed bottom-20 left-0 right-0 z-20 flex justify-center gap-3 px-2">
+        <div className="fixed bottom-20 left-0 right-0 z-20 flex justify-center gap-4 px-2 animate-fade-in">
           {likedPlayers.map((player, idx) => (
-            <div key={player.id} className="flex flex-col items-center">
-              <div className="w-14 h-14 rounded-full border-4 border-primary/60 bg-white/10 flex items-center justify-center shadow-lg">
-                <img src={player.photo} alt={player.name} className="w-12 h-12 rounded-full object-cover" />
+            <div key={player.id} className="flex flex-col items-center group">
+              <div className={`relative w-16 h-16 rounded-full border-4 shadow-xl transition-all duration-200 bg-gradient-to-br from-primary/60 to-accent/40 flex items-center justify-center group-hover:scale-105 ${idx === 0 ? 'border-yellow-400' : idx === 1 ? 'border-gray-400' : 'border-amber-600'}`}>
+                <img src={player.photo} alt={player.name} className="w-14 h-14 rounded-full object-cover" />
+                {/* Badge de rang */}
+                <div className={`absolute -top-2 -right-2 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow-md ${idx === 0 ? 'bg-yellow-400 text-black' : idx === 1 ? 'bg-gray-400 text-white' : 'bg-amber-600 text-white'}`}>{idx + 1}</div>
               </div>
-              <div className="text-xs text-white mt-1 font-semibold truncate max-w-[60px] text-center">{player.name}</div>
-              <button onClick={() => handleRemoveLike(player.id)} className="text-red-400 text-xs mt-1">✕</button>
+              <div className="text-xs text-white mt-1 font-semibold truncate max-w-[70px] text-center drop-shadow-sm">
+                {player.name}
+              </div>
+              <button onClick={() => handleRemoveLike(player.id)} className="text-red-400 text-xs mt-1 opacity-80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400 rounded-full transition">
+                ✕
+              </button>
             </div>
           ))}
         </div>
