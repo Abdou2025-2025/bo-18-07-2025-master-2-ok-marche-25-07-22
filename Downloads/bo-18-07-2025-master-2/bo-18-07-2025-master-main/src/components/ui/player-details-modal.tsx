@@ -45,6 +45,7 @@ export const PlayerDetailsModal = ({
   const [playerStats, setPlayerStats] = useState<any>(null);
   const [loadingStats, setLoadingStats] = useState(false);
   const [statsError, setStatsError] = useState<string | null>(null);
+  const [isVoting, setIsVoting] = useState(false);
 
   useEffect(() => {
     if (!player) return;
