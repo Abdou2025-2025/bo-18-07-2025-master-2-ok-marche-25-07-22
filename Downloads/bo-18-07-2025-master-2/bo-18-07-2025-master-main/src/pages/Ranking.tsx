@@ -235,7 +235,6 @@ export default function Ranking() {
                   </div>
                   <div className="mt-2">
                     <div className="text-sm font-semibold truncate">{currentRanking[1]?.name}</div>
-                    <div className="text-xs text-primary font-bold">{currentRanking[1]?.percentage}%</div>
                   </div>
                 </div>
 
@@ -260,7 +259,6 @@ export default function Ranking() {
                   </div>
                   <div className="mt-2">
                     <div className="text-sm font-bold text-gradient-gold truncate">{currentRanking[0]?.name}</div>
-                    <div className="text-xs text-primary font-bold">{currentRanking[0]?.percentage}%</div>
                   </div>
                 </div>
 
@@ -285,7 +283,6 @@ export default function Ranking() {
                   </div>
                   <div className="mt-2">
                     <div className="text-sm font-semibold truncate">{currentRanking[2]?.name}</div>
-                    <div className="text-xs text-primary font-bold">{currentRanking[2]?.percentage}%</div>
                   </div>
                 </div>
               </div>
