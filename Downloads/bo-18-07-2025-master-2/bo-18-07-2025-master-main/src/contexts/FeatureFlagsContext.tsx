@@ -1,11 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 export interface FeatureFlags {
-  showChat: boolean;
+  showHome: boolean;
+  showRanking: boolean;
   showLegends: boolean;
   showClub: boolean;
-  showRanking: boolean;
-  showMyTop: boolean; // Page MyTop
+  showChat: boolean;
+  showMyTop: boolean;
+  showProfile: boolean;
+  showPlayer: boolean;
 }
 
 interface FeatureFlagsContextType {
@@ -16,11 +19,14 @@ interface FeatureFlagsContextType {
 }
 
 export const defaultFeatureFlags: FeatureFlags = {
-  showChat: true,
+  showHome: true,
+  showRanking: true,
   showLegends: true,
   showClub: true,
-  showRanking: true,
+  showChat: true,
   showMyTop: true,
+  showProfile: true,
+  showPlayer: true,
 };
 
 const FeatureFlagsContext = createContext<FeatureFlagsContextType | undefined>(undefined);
