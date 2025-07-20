@@ -360,8 +360,7 @@ export default function Ranking() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
-          </div>
+
       </main>
       <PlayerDetailsModal
         player={selectedPlayer}
