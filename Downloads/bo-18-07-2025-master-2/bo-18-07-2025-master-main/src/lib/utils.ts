@@ -7,6 +7,32 @@ export function cn(...inputs: ClassValue[]) {
 
 // --- API Football Service ---
 const API_PROXY_BASE = import.meta.env.VITE_API_PROXY_URL || 'http://localhost:3001/api';
+const FOOTBALL_API_KEY = 'dGaudv8epjDHnG3W5iqUfpdrHsAxFm9x8OmSJiheY5yo8p2dFClOEoKh4WQa';
+
+/**
+ * Récupère les stats d'un joueur en temps réel via l'API Football (clé fournie)
+ * @param {string|number} playerId
+ * @returns {Promise<any>} Stats principales du joueur
+ */
+export async function fetchPlayerStatsRealtime(playerId: string | number): Promise<any> {
+  try {
+    const res = await fetch(`https://v3.football.api-sports.io/players?id=${playerId}&season=2023`, {
+      headers: {
+        'x-apisports-key': FOOTBALL_API_KEY,
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    }
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    console.warn(`Failed to fetch real-time stats for player ${playerId}:`, error);
+    return { response: [] };
+  }
+}
 
 export async function fetchPlayerByName(name: string): Promise<any> {
   try {
