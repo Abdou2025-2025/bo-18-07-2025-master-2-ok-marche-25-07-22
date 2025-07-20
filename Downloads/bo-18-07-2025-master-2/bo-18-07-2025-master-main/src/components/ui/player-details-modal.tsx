@@ -41,10 +41,6 @@ export const PlayerDetailsModal = ({
   onVote, 
   onLike 
 }: PlayerDetailsModalProps) => {
-  const [isVoting, setIsVoting] = useState(false);
-
-  if (!player) return null;
-
   // State pour les stats API
   const [playerStats, setPlayerStats] = useState<any>(null);
   const [loadingStats, setLoadingStats] = useState(false);
@@ -85,6 +81,8 @@ export const PlayerDetailsModal = ({
       })
       .finally(() => setLoadingStats(false));
   }, [player]);
+
+  if (!player) return null;
 
   // Fallback local si pas de stats API
   const fallbackStats = {
