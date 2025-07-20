@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Heart, Vote, Eye, TrendingUp, TrendingDown } from "lucide-react";
+import { Vote, Eye, TrendingUp, TrendingDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { usePlayerActions } from "@/hooks/usePlayerActions";
 import { cn } from "@/lib/utils";
@@ -25,22 +25,14 @@ export function PlayerCard({
   className 
 }: PlayerCardProps) {
   const navigate = useNavigate();
-  const { voteForPlayer, toggleFavorite } = usePlayerActions();
+  const { voteForPlayer } = usePlayerActions();
   const [isVoting, setIsVoting] = useState(false);
-  const [isLiking, setIsLiking] = useState(false);
 
   const handleVote = async (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsVoting(true);
     await voteForPlayer(player.id, player.name);
     setIsVoting(false);
-  };
-
-  const handleLike = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsLiking(true);
-    await toggleFavorite(player.id, player.name);
-    setIsLiking(false);
   };
 
   const handleViewDetails = (e: React.MouseEvent) => {
@@ -182,22 +174,6 @@ export function PlayerCard({
                     Voter
                   </>
                 )}
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                className={cn(
-                  "hover:bg-red-500/10",
-                  isLiking && "animate-pulse"
-                )}
-                onClick={handleLike}
-                disabled={isLiking}
-              >
-                <Heart className={cn(
-                  "w-4 h-4",
-                  isLiking ? "text-red-500 animate-pulse" : "text-muted-foreground hover:text-red-500"
-                )} />
               </Button>
             </div>
           )}
