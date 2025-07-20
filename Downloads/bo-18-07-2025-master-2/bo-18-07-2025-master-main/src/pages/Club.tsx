@@ -15,7 +15,7 @@ import { PostActionsMenu } from "@/components/ui/post-actions-menu";
 import { LoginModal } from "@/components/ui/login-modal";
 import { CreatePollModal } from "@/components/ui/create-poll-modal";
 import { MediaUploadModal } from "@/components/ui/media-upload-modal";
-import { supabase } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/supabase";
 import { useNavigate } from "react-router-dom";
 import { 
   Heart, 
