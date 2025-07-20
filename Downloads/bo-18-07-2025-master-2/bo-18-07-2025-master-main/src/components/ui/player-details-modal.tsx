@@ -65,16 +65,16 @@ export const PlayerDetailsModal = ({
     }
     setLoadingStats(true);
     setStatsError(null);
-    fetchPlayerByName(player.name)
+    fetchSportMonksPlayerData(player.sportmonks_id, 'stats')
       .then((data) => {
-        const stats = data?.response?.[0]?.statistics?.[0] || {};
+        const stats = data?.data?.[0]?.statistics?.[0] || {};
         const formatted = {
           goals: stats.goals?.total ?? 0,
           assists: stats.goals?.assists ?? 0,
           matches: stats.games?.appearences ?? 0,
           rating: stats.games?.rating ?? 0,
-          trophies: [], // Peut être enrichi si l'API le permet
-          whyFavorite: "Données issues de l'API Football."
+          trophies: [],
+          whyFavorite: "Données issues de SportMonks."
         };
         setPlayerStats(formatted);
         localStorage.setItem(cacheKey, JSON.stringify({ stats: formatted, timestamp: now }));
