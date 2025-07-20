@@ -20,7 +20,7 @@ import { ShareModal } from "@/components/ui/share-modal";
 import mbappePhoto from "@/assets/player-mbappe.jpg";
 import haalandPhoto from "@/assets/player-haaland.jpg";
 import bellinghamPhoto from "@/assets/player-bellingham.jpg";
-import { fetchPlayerByName } from "@/lib/utils";
+import { fetchSportMonksPlayerData } from "@/lib/utils";
 
 interface Player {
   id: string;
@@ -31,6 +31,7 @@ interface Player {
   votes: number;
   isLiked?: boolean;
   slug: string;
+  sportmonks_id?: number; // Added for SportMonks ID
 }
 
 const playersData: Player[] = [
@@ -42,7 +43,8 @@ const playersData: Player[] = [
     club: "Real Madrid",
     photo: mbappePhoto,
     votes: 12456,
-    isLiked: false
+    isLiked: false,
+    sportmonks_id: 1 // Mock ID for SportMonks
   },
   {
     id: "2",
@@ -52,7 +54,8 @@ const playersData: Player[] = [
     club: "Manchester City",
     photo: haalandPhoto,
     votes: 11234,
-    isLiked: false
+    isLiked: false,
+    sportmonks_id: 2 // Mock ID for SportMonks
   },
   {
     id: "3",
@@ -62,7 +65,8 @@ const playersData: Player[] = [
     club: "Real Madrid",
     photo: bellinghamPhoto,
     votes: 9876,
-    isLiked: false
+    isLiked: false,
+    sportmonks_id: 3 // Mock ID for SportMonks
   },
   {
     id: "4",
@@ -72,7 +76,8 @@ const playersData: Player[] = [
     club: "FC Barcelone",
     photo: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=400&h=300&fit=crop",
     votes: 8765,
-    isLiked: false
+    isLiked: false,
+    sportmonks_id: 4 // Mock ID for SportMonks
   }
 ];
 
@@ -93,14 +98,18 @@ export default function Player() {
     if (foundPlayer) {
       setPlayer(foundPlayer);
       // Appel API Football pour enrichir les stats
-      fetchPlayerByName(foundPlayer.name)
-        .then(data => {
-          if (data && data.response && data.response.length > 0) {
-            setApiStats(data.response[0]);
-          }
-        })
-        .catch(() => setApiStats(null))
-        .finally(() => setLoading(false));
+      if (foundPlayer.sportmonks_id) {
+        fetchSportMonksPlayerData(foundPlayer.sportmonks_id)
+          .then(data => {
+            if (data && data.response) {
+              setApiStats(data.response);
+            }
+          })
+          .catch(() => setApiStats(null))
+          .finally(() => setLoading(false));
+      } else {
+        setLoading(false); // No SportMonks ID, no stats to fetch
+      }
     } else {
       navigate("/");
     }
