@@ -66,6 +66,7 @@ export interface Player {
   trend?: 'up' | 'down' | 'stable';
   created_at: string;
   updated_at: string;
+  sportmonks_id?: number;
 }
 
 export interface UserProfile {
