@@ -174,6 +174,26 @@ function MyTop() {
         </div>
       </header>
 
+      {/* Sélection façon bulle/story moderne - placée au-dessus des cartes */}
+      {likedPlayers.length > 0 && (
+        <div className="w-full flex justify-center gap-2 px-1 animate-fade-in mb-2">
+          {likedPlayers.map((player, idx) => (
+            <div key={player.id} className="flex flex-col items-center group">
+              <div className={`relative w-12 h-12 rounded-full border-2 shadow-lg transition-all duration-200 bg-gradient-to-br from-primary/60 to-accent/40 flex items-center justify-center group-hover:scale-105 ${idx === 0 ? 'border-yellow-400' : idx === 1 ? 'border-gray-400' : 'border-amber-600'}`}>
+                <img src={player.photo} alt={player.name} className="w-10 h-10 rounded-full object-cover" />
+                {/* Badge de rang */}
+                <div className={`absolute -top-2 -right-2 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shadow-md ${idx === 0 ? 'bg-yellow-400 text-black' : idx === 1 ? 'bg-gray-400 text-white' : 'bg-amber-600 text-white'}`}>{idx + 1}</div>
+              </div>
+              <div className="text-[10px] text-white mt-1 font-semibold truncate max-w-[48px] text-center drop-shadow-sm">
+                {player.name}
+              </div>
+              <button onClick={() => handleRemoveLike(player.id)} className="text-red-400 text-xs mt-1 opacity-80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400 rounded-full transition">
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       {/* Zone de swipe moderne, social cards */}
       <div className="flex-1 flex flex-col items-center justify-center px-1 py-2 gap-2 w-full max-w-md mx-auto min-h-0">
         {currentPlayer ? (
@@ -231,27 +251,6 @@ function MyTop() {
           </Button>
         </div>
       </div>
-
-      {/* Sélection façon bulle/story moderne */}
-      {likedPlayers.length > 0 && (
-        <div className="absolute bottom-20 left-0 right-0 z-20 flex justify-center gap-2 px-1 animate-fade-in">
-          {likedPlayers.map((player, idx) => (
-            <div key={player.id} className="flex flex-col items-center group">
-              <div className={`relative w-12 h-12 rounded-full border-2 shadow-lg transition-all duration-200 bg-gradient-to-br from-primary/60 to-accent/40 flex items-center justify-center group-hover:scale-105 ${idx === 0 ? 'border-yellow-400' : idx === 1 ? 'border-gray-400' : 'border-amber-600'}`}>
-                <img src={player.photo} alt={player.name} className="w-10 h-10 rounded-full object-cover" />
-                {/* Badge de rang */}
-                <div className={`absolute -top-2 -right-2 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shadow-md ${idx === 0 ? 'bg-yellow-400 text-black' : idx === 1 ? 'bg-gray-400 text-white' : 'bg-amber-600 text-white'}`}>{idx + 1}</div>
-              </div>
-              <div className="text-[10px] text-white mt-1 font-semibold truncate max-w-[48px] text-center drop-shadow-sm">
-                {player.name}
-              </div>
-              <button onClick={() => handleRemoveLike(player.id)} className="text-red-400 text-xs mt-1 opacity-80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400 rounded-full transition">
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
 
       {/* Modales */}
       <CreateTop3Modal
