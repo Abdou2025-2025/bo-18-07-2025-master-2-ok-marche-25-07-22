@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase, db } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from './useAuth';
 import type { UserProfile } from '@/types';
 
@@ -25,7 +25,7 @@ export const useProfile = () => {
     setError(null);
 
     try {
-      const data = await db.getProfile(user.id);
+      const data = await supabase.getProfile(user.id);
       
       if (data) {
         setProfile({
@@ -112,7 +112,7 @@ export const useProfile = () => {
         }
       }
       
-      const updatedData = await db.updateProfile(user.id, updates);
+      const updatedData = await supabase.updateProfile(user.id, updates);
       setProfile(prev => prev ? { ...prev, ...updatedData } : null);
     } catch (err) {
       console.error('Error updating profile:', err);
@@ -127,7 +127,7 @@ export const useProfile = () => {
     if (!user) throw new Error('Utilisateur non connecté');
 
     try {
-      await db.voteForPlayer(user.id, playerId, playerName);
+      await supabase.voteForPlayer(user.id, playerId, playerName);
       
       // Update profile stats
       if (profile) {
@@ -144,7 +144,7 @@ export const useProfile = () => {
     if (!user) throw new Error('Utilisateur non connecté');
 
     try {
-      const result = await db.toggleFavorite(user.id, playerId, playerName);
+      const result = await supabase.toggleFavorite(user.id, playerId, playerName);
       return result.isFavorited;
     } catch (err) {
       console.error('Error toggling favorite:', err);
