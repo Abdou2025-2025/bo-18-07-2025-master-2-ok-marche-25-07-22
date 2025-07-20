@@ -1037,18 +1037,9 @@ export default function Club() {
                     Sondage
                   </Button>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={resetCreateForm}
-                  >
-                    Annuler
-                  </Button>
-                  <Button
-                    className="btn-golden"
-                    onClick={editingPost ? handleUpdatePost : handleCreatePost}
-                    disabled={(!newPost.trim() && !selectedFile) || loading}
-                  >
+                <div className="flex flex-col gap-2 w-full sm:flex-row">
+                  <Button onClick={resetCreateForm} className="w-full">Annuler</Button>
+                  <Button className="btn-golden w-full" onClick={editingPost ? handleUpdatePost : handleCreatePost} disabled={(!newPost.trim() && !selectedFile) || loading}>
                     {loading ? "..." : (editingPost ? "Modifier" : "Publier")}
                   </Button>
                 </div>
