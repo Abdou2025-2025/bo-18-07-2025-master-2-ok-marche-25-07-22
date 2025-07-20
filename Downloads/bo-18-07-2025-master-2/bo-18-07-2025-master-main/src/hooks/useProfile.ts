@@ -25,7 +25,12 @@ export const useProfile = () => {
     setError(null);
 
     try {
-      const data = await supabase.getProfile(user.id);
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .single();
+      if (error) throw error;
       
       if (data) {
         setProfile({
