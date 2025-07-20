@@ -55,7 +55,7 @@ export default function Ranking() {
       if (activeTab === "media" && playersData) {
         const results: Record<string, number> = {};
         await Promise.all(playersData.map(async (p) => {
-          const data = await fetchSportMonksPlayerData(p.id, "media");
+          const data = await fetchSportMonksPlayerData(p.sportmonks_id, "media");
           // Adapter selon structure API SportMonks
           results[p.id] = data?.data?.[0]?.probability ?? null;
         }));
@@ -64,7 +64,7 @@ export default function Ranking() {
       if (activeTab === "bookmakers" && playersData) {
         const results: Record<string, number> = {};
         await Promise.all(playersData.map(async (p) => {
-          const data = await fetchSportMonksPlayerData(p.id, "bookmaker");
+          const data = await fetchSportMonksPlayerData(p.sportmonks_id, "bookmaker");
           // Adapter selon structure API SportMonks
           results[p.id] = data?.data?.[0]?.odds ?? null;
         }));
