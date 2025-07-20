@@ -12,6 +12,7 @@ interface PopularTopsModalProps {
   isOpen: boolean;
   onClose: () => void;
   sharedTops: SharedTop[];
+  initialTab?: 'trending' | 'recent' | 'my-tops';
 }
 
 // Données mockées pour les tops populaires
@@ -77,10 +78,13 @@ const MOCK_POPULAR_TOPS: SharedTop[] = [
   }
 ];
 
-export default function PopularTopsModal({ isOpen, onClose, sharedTops = [] }: PopularTopsModalProps) {
+export default function PopularTopsModal({ isOpen, onClose, sharedTops = [], initialTab = 'trending' }: PopularTopsModalProps) {
   const [tops, setTops] = useState<SharedTop[]>([...sharedTops, ...MOCK_POPULAR_TOPS]);
-  const [activeFilter, setActiveFilter] = useState<'trending' | 'recent' | 'my-tops'>('trending');
+  const [activeFilter, setActiveFilter] = useState<'trending' | 'recent' | 'my-tops'>(initialTab);
   const [searchQuery, setSearchQuery] = useState("");
+  React.useEffect(() => {
+    if (isOpen && initialTab) setActiveFilter(initialTab);
+  }, [isOpen, initialTab]);
 
   const handleLike = (topId: string) => {
     setTops(prev => prev.map(top => 
