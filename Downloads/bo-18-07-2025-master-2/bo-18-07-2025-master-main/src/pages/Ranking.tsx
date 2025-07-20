@@ -34,12 +34,11 @@ export default function Ranking() {
       if (!playersData) return;
       const { data, error } = await supabase
         .from('user_votes')
-        .select('player_id, count:id', { count: 'exact' })
-        .group('player_id');
+        .select('player_id');
       if (!cancelled && data) {
         const counts: Record<string, number> = {};
         data.forEach((row: any) => {
-          counts[row.player_id] = row.count;
+          counts[row.player_id] = (counts[row.player_id] || 0) + 1;
         });
         setVotesCountByPlayerId(counts);
       }
