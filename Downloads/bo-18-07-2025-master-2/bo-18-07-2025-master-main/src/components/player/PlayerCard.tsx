@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { usePlayerActions } from "@/hooks/usePlayerActions";
 import { cn } from "@/lib/utils";
 import type { Player } from "@/types/database";
+import { supabase } from "@/lib/supabase";
 
 interface PlayerCardProps {
   player: Player;
@@ -27,6 +28,23 @@ export function PlayerCard({
   const navigate = useNavigate();
   const { voteForPlayer } = usePlayerActions();
   const [isVoting, setIsVoting] = useState(false);
+  const [voteCount, setVoteCount] = useState<number | null>(null);
+
+  // Synchronisation votes Supabase
+  useEffect(() => {
+    if (!player || !supabase) return;
+    let isMounted = true;
+    const fetchVotes = async () => {
+      const { count, error } = await supabase
+        .from("votes")
+        .select("*", { count: "exact", head: true })
+        .eq("player_id", player.id);
+      if (isMounted) setVoteCount(!error && typeof count === 'number' ? count : 0);
+    };
+    fetchVotes();
+    const interval = setInterval(fetchVotes, 10000);
+    return () => { isMounted = false; clearInterval(interval); };
+  }, [player]);
 
   const handleVote = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -122,7 +140,9 @@ export function PlayerCard({
             {getTrendIcon()}
             <div className="flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-2 py-1">
               <Vote className="w-3 h-3 text-primary" />
-              <span className="text-xs text-white font-medium">{player.votes}</span>
+              <span className="text-xs text-white font-medium">
+                {voteCount !== null ? voteCount.toLocaleString() : "…"}
+              </span>
             </div>
           </div>
         </div>
