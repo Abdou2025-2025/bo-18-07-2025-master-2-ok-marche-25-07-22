@@ -36,7 +36,7 @@ export function PlayerCard({
     let isMounted = true;
     const fetchVotes = async () => {
       const { count, error } = await supabase
-        .from("votes")
+        .from("user_votes")
         .select("*", { count: "exact", head: true })
         .eq("player_id", player.id);
       if (isMounted) setVoteCount(!error && typeof count === 'number' ? count : 0);
