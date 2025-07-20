@@ -235,15 +235,6 @@ function MyTop() {
           {/* Bouton Super Like */}
           <Button
             size="lg"
-            className="w-12 h-16 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 shadow-2xl border-4 border-white/20"
-            onClick={() => handleLike(currentPlayer)}
-          >
-            <span className="text-xl">⭐</span>
-          </Button>
-
-          {/* Bouton Like */}
-          <Button
-            size="lg"
             className="w-16 h-16 rounded-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 shadow-2xl border-4 border-white/20"
             onClick={() => handleLike(currentPlayer)}
           >
