@@ -93,7 +93,10 @@ export const PlayerDetailsModal = ({
     trophies: ["Ligue 1", "Champions League"],
     whyFavorite: "Performances exceptionnelles cette saison avec des statistiques impressionnantes et une constance remarquable dans les grands matchs."
   };
-  const stats = playerStats || fallbackStats;
+  // Toujours garantir un objet stats complet
+  const stats = (playerStats && typeof playerStats === 'object' && playerStats.whyFavorite !== undefined)
+    ? playerStats
+    : fallbackStats;
 
   const handleVote = async () => {
     setIsVoting(true);
@@ -245,7 +248,7 @@ export const PlayerDetailsModal = ({
                 <Card className="card-golden">
                   <CardContent className="p-4">
                     <p className="text-sm text-muted-foreground leading-relaxed">
-                      {playerStats.whyFavorite}
+                      {stats.whyFavorite || "Aucune information disponible."}
                     </p>
                   </CardContent>
                 </Card>
