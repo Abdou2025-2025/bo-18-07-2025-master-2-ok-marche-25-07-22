@@ -1,6 +1,6 @@
 // Système de profils utilisateur avec Supabase + fallback localStorage
 
-import { supabase, storage } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/supabase";
 import type { UserProfile } from "@/types";
 
 export const createEmptyUserProfile = (userId: string): UserProfile => ({
@@ -40,14 +40,14 @@ export async function getCurrentProfile(): Promise<UserProfile | null> {
     }
     
     // Fallback to localStorage
-    const stored = storage.get('currentUserProfile', null);
+    const stored = localStorage.getItem('currentUserProfile');
     if (stored) {
-      return stored;
+      return JSON.parse(stored);
     }
     
     // Create default profile
     const defaultProfile = createEmptyUserProfile('user-1');
-    storage.set('currentUserProfile', defaultProfile);
+    localStorage.setItem('currentUserProfile', JSON.stringify(defaultProfile));
     return defaultProfile;
   } catch (error) {
     console.error('Error getting current profile:', error);
@@ -77,7 +77,7 @@ export async function updateCurrentProfile(updates: Partial<UserProfile>): Promi
     const current = await getCurrentProfile();
     if (!current) return null;
     const updated = { ...current, ...updates };
-    storage.set('currentUserProfile', updated);
+    localStorage.setItem('currentUserProfile', JSON.stringify(updated));
     return updated;
   } catch (error) {
     console.error('Error updating profile:', error);
@@ -112,7 +112,7 @@ export async function createNewUser(fields: Partial<UserProfile> = {}): Promise<
     }
     
     // Fallback to localStorage
-    storage.set('currentUserProfile', profile);
+    localStorage.setItem('currentUserProfile', JSON.stringify(profile));
     return profile;
   } catch (error) {
     console.error('Error creating user profile:', error);
