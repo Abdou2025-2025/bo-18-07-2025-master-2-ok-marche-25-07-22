@@ -142,13 +142,13 @@ function MyTop() {
   const currentPlayer = playersData[currentPlayerIndex];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-black via-zinc-900 to-neutral-900 relative overflow-x-hidden flex flex-col pb-24">
+    <div className="h-screen bg-gradient-to-br from-black via-zinc-900 to-neutral-900 relative overflow-x-hidden flex flex-col pb-24">
       {/* Background Effects */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(251,191,36,0.1),transparent_50%)]" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,rgba(251,191,36,0.05),transparent_40%)]" />
 
       {/* Header social moderne */}
-      <header className="relative z-10 px-4 pt-8 pb-4 flex flex-col gap-3 items-center sm:px-6 sm:pt-12 sm:pb-6">
+      <header className="relative z-10 px-4 pt-4 pb-2 flex flex-col gap-2 items-center sm:px-6 sm:pt-8 sm:pb-4">
         <div className="flex items-center gap-3 w-full justify-between">
           <div className="flex items-center gap-3">
             <img src="https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=50&h=50&fit=crop" alt="avatar" className="w-10 h-10 rounded-full border-2 border-primary/60 shadow" />
@@ -175,7 +175,7 @@ function MyTop() {
       </header>
 
       {/* Zone de swipe moderne, social cards */}
-      <div className="flex-1 flex flex-col items-center justify-center px-2 py-4 gap-4 w-full max-w-md mx-auto">
+      <div className="flex-1 flex flex-col items-center justify-center px-1 py-2 gap-2 w-full max-w-md mx-auto min-h-0">
         {currentPlayer ? (
           <div className="w-full flex justify-center">
             <SwipeCards
@@ -234,15 +234,15 @@ function MyTop() {
 
       {/* Sélection façon bulle/story moderne */}
       {likedPlayers.length > 0 && (
-        <div className="fixed bottom-20 left-0 right-0 z-20 flex justify-center gap-4 px-2 animate-fade-in">
+        <div className="absolute bottom-20 left-0 right-0 z-20 flex justify-center gap-2 px-1 animate-fade-in">
           {likedPlayers.map((player, idx) => (
             <div key={player.id} className="flex flex-col items-center group">
-              <div className={`relative w-16 h-16 rounded-full border-4 shadow-xl transition-all duration-200 bg-gradient-to-br from-primary/60 to-accent/40 flex items-center justify-center group-hover:scale-105 ${idx === 0 ? 'border-yellow-400' : idx === 1 ? 'border-gray-400' : 'border-amber-600'}`}>
-                <img src={player.photo} alt={player.name} className="w-14 h-14 rounded-full object-cover" />
+              <div className={`relative w-12 h-12 rounded-full border-2 shadow-lg transition-all duration-200 bg-gradient-to-br from-primary/60 to-accent/40 flex items-center justify-center group-hover:scale-105 ${idx === 0 ? 'border-yellow-400' : idx === 1 ? 'border-gray-400' : 'border-amber-600'}`}>
+                <img src={player.photo} alt={player.name} className="w-10 h-10 rounded-full object-cover" />
                 {/* Badge de rang */}
-                <div className={`absolute -top-2 -right-2 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow-md ${idx === 0 ? 'bg-yellow-400 text-black' : idx === 1 ? 'bg-gray-400 text-white' : 'bg-amber-600 text-white'}`}>{idx + 1}</div>
+                <div className={`absolute -top-2 -right-2 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shadow-md ${idx === 0 ? 'bg-yellow-400 text-black' : idx === 1 ? 'bg-gray-400 text-white' : 'bg-amber-600 text-white'}`}>{idx + 1}</div>
               </div>
-              <div className="text-xs text-white mt-1 font-semibold truncate max-w-[70px] text-center drop-shadow-sm">
+              <div className="text-[10px] text-white mt-1 font-semibold truncate max-w-[48px] text-center drop-shadow-sm">
                 {player.name}
               </div>
               <button onClick={() => handleRemoveLike(player.id)} className="text-red-400 text-xs mt-1 opacity-80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-red-400 rounded-full transition">
