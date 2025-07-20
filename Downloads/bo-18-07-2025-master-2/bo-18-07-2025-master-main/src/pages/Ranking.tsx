@@ -151,14 +151,7 @@ export default function Ranking() {
                 <span className="hidden sm:inline">Bookmakers</span>
                 <span className="sm:hidden">Book.</span>
               </TabsTrigger>
-              <TabsTrigger 
-                value="real" 
-                className="flex items-center gap-2 text-xs font-medium rounded-lg transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105"
-              >
-                <TrendingUp className="w-4 h-4" />
-                <span className="hidden sm:inline">Classement réel</span>
-                <span className="sm:hidden">Réel</span>
-              </TabsTrigger>
+              {/* Onglet 'Classement réel' supprimé */}
             </TabsList>
           </Tabs>
         </div>
@@ -183,68 +176,8 @@ export default function Ranking() {
           </div>
         )}
 
-        {activeTab === "real" ? (
-          <div className="space-y-4">
-            <div className="text-center mb-6">
-              <h2 className="text-xl font-bold text-gradient-gold mb-2">🏆 Classement Officiel Ballon d'Or 2025</h2>
-              <Badge variant="outline" className="text-xs">
-                {currentRanking.length} candidats • Mise à jour: {new Date().toLocaleDateString('fr-FR')}
-              </Badge>
-            </div>
-            <div className="space-y-2">
-              {currentRanking.map((player, i) => (
-                <Card key={`${player.name}-${i}`} className="card-golden hover:scale-[1.01] transition-all duration-200 cursor-pointer"
-                  onClick={() => {
-                    setSelectedPlayer({
-                      ...player,
-                      id: player.name, // fallback if no id
-                      position: player.position || "",
-                      votes: player.votes || 0,
-                    });
-                    setModalOpen(true);
-                  }}
-                >
-                  <CardContent className="p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 text-center">
-                        {i < 3 ? (
-                          getRankIcon(i + 1)
-                        ) : (
-                          <span className="text-sm font-bold text-muted-foreground">#{i + 1}</span>
-                        )}
-                      </div>
-                      <Avatar className="w-10 h-10">
-                        <AvatarImage src={player.photo} alt={player.name} />
-                        <AvatarFallback>{player.name.slice(0, 2)}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-medium truncate">{player.name}</h4>
-                        <p className="text-xs text-muted-foreground truncate">{player.club}</p>
-                        {player.country && (
-                          <p className="text-xs text-muted-foreground truncate">{player.country}</p>
-                        )}
-                      </div>
-                      <div className="text-right">
-                        <div className="flex items-center gap-1 mb-1">
-                          <span className="text-sm font-medium">{(player.votes || 0).toLocaleString()}</span>
-                          <span className="text-xs text-muted-foreground">votes</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          {player.trend && (
-                            <span className={`text-xs ${getTrendColor(player.trend)}`}>
-                              {player.trend}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <>
+        {/* Onglet 'Classement réel' supprimé, on affiche toujours les autres */}
+        <>
             {/* Top 3 Podium horizontal moderne */}
             <div className="space-y-4">
               <div className="text-center mb-6">
