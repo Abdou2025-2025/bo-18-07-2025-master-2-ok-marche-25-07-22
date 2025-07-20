@@ -178,6 +178,7 @@ export default function Ranking() {
 
         {/* Onglet 'Classement réel' supprimé, on affiche toujours les autres */}
         {/* Top 3 Podium horizontal moderne */}
+        <>
         <div className="space-y-4">
             <div className="text-center mb-6">
                 <h2 className="text-xl font-bold text-gradient-gold mb-2">
@@ -360,7 +361,9 @@ export default function Ranking() {
                   </div>
                 </div>
               </CardContent>
-
+            </Card>
+          </div>
+        </>
       </main>
       <PlayerDetailsModal
         player={selectedPlayer}
