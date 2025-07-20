@@ -15,6 +15,7 @@ import {
   X
 } from "lucide-react";
 import { fetchPlayerByName } from "@/lib/utils";
+import { supabase } from "@/lib/supabase";
 
 interface Player {
   id: string;
@@ -46,6 +47,7 @@ export const PlayerDetailsModal = ({
   const [loadingStats, setLoadingStats] = useState(false);
   const [statsError, setStatsError] = useState<string | null>(null);
   const [isVoting, setIsVoting] = useState(false);
+  const [voteCount, setVoteCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (!player) return;
@@ -81,6 +83,21 @@ export const PlayerDetailsModal = ({
         setStatsError("Impossible de charger les stats en temps réel.");
       })
       .finally(() => setLoadingStats(false));
+  }, [player]);
+
+  useEffect(() => {
+    if (!player || !supabase) return;
+    let isMounted = true;
+    const fetchVotes = async () => {
+      const { count, error } = await supabase
+        .from("votes")
+        .select("*", { count: "exact", head: true })
+        .eq("player_id", player.id);
+      if (isMounted) setVoteCount(!error && typeof count === 'number' ? count : 0);
+    };
+    fetchVotes();
+    const interval = setInterval(fetchVotes, 10000);
+    return () => { isMounted = false; clearInterval(interval); };
   }, [player]);
 
   if (!player) return null;
@@ -263,7 +280,7 @@ export const PlayerDetailsModal = ({
                     <div className="flex items-center justify-center gap-2 mb-2">
                       <Vote className="w-5 h-5 text-primary" />
                       <span className="text-2xl font-bold text-gradient-gold">
-                        {player.votes.toLocaleString()}
+                        {voteCount !== null ? voteCount.toLocaleString() : "…"}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">
