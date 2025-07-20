@@ -361,7 +361,6 @@ export default function Ranking() {
                 </div>
               </CardContent>
             </Card>
-          </div>
       </main>
       <PlayerDetailsModal
         player={selectedPlayer}
