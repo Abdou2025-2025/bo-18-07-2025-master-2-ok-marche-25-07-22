@@ -206,7 +206,7 @@ export default function Profile() {
   };
 
   const handleFollow = async () => {
-    if (!user || !profile || user.id === profile.id) return;
+    if (!user || !profile) return;
     
     try {
       if (supabase) {
@@ -271,6 +271,20 @@ export default function Profile() {
         description: "Impossible de modifier le suivi",
         variant: "destructive"
       });
+    }
+  };
+
+  const handleUnfollow = async () => {
+    if (!user || !profile) return;
+    try {
+      const { error } = await supabase
+        .from('user_follows')
+        .delete()
+        .eq('follower_id', user.id)
+        .eq('following_id', profile.id);
+      if (!error) setIsFollowing(false);
+    } catch (err) {
+      toast({ title: 'Erreur', description: "Impossible de se désabonner.", variant: 'destructive' });
     }
   };
 
@@ -535,31 +549,28 @@ export default function Profile() {
               </div>
 
               {!isOwnProfile && (
-                <div className="flex gap-2 mb-8">
+                <div className="flex gap-3 pt-4">
                   <Button
-                    size="sm"
-                    variant="outline"
-                    className="rounded-full"
-                    onClick={() => setShowMessageModal(true)}
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    size="sm" 
-                    className={isFollowing ? "bg-muted text-muted-foreground" : "btn-golden"}
-                    onClick={handleFollow}
+                    variant={isFollowing ? "outline" : "default"}
+                    className="flex-1"
+                    onClick={isFollowing ? handleUnfollow : handleFollow}
                   >
                     {isFollowing ? (
                       <>
-                        <UserMinus className="w-4 h-4 mr-2" />
-                        Suivi
+                        <UserMinus className="w-4 h-4 mr-2" /> Se désabonner
                       </>
                     ) : (
                       <>
-                        <UserPlus className="w-4 h-4 mr-2" />
-                        Suivre
+                        <UserPlus className="w-4 h-4 mr-2" /> Suivre
                       </>
                     )}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => setShowMessageModal(true)}
+                  >
+                    <MessageCircle className="w-4 h-4 mr-2" /> Envoyer un message
                   </Button>
                 </div>
               )}
