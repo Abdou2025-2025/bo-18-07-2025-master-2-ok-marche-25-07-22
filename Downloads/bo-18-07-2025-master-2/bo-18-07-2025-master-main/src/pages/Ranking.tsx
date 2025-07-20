@@ -10,16 +10,6 @@ import { PlayerDetailsModal } from "@/components/ui/player-details-modal";
 import type { Player } from "@/types";
 import { fetchSportMonksPlayerData } from "@/lib/utils";
 
-// Fonction pour récupérer les votes utilisateurs depuis le localStorage
-function getUserVotesRanking() {
-  const votes = JSON.parse(localStorage.getItem('playerVotes') || '{}');
-  // votes = { 'Kylian Mbappé': 12, ... }
-  return realRankingStatic
-    .map((p) => ({ ...p, votes: votes[p.name] || 0 }))
-    .sort((a, b) => b.votes - a.votes)
-    .map((p, i) => ({ ...p, rank: i + 1 }));
-}
-
 export default function Ranking() {
   const [activeTab, setActiveTab] = useState("community");
   const [modalOpen, setModalOpen] = useState(false);
