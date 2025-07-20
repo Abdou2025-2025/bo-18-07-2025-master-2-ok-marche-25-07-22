@@ -14,7 +14,7 @@ import {
   Vote,
   X
 } from "lucide-react";
-import { fetchPlayerByName } from "@/lib/utils";
+import { fetchSportMonksPlayerData } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
 interface Player {
