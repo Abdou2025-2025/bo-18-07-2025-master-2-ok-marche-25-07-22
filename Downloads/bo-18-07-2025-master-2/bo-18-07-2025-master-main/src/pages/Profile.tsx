@@ -17,7 +17,7 @@ import { LoginModal } from "@/components/ui/login-modal";
 import { FeatureFlagsModal } from "@/components/ui/feature-flags-modal";
 import { useFeatureFlags } from "@/contexts/FeatureFlagsContext";
 import { createTestAdmin, getAdminProfile } from "@/utils/adminTest";
-import { supabase } from "@/lib/supabaseClient";
+import { supabase } from "@/lib/supabase";
 import { 
   User, 
   Settings, 
