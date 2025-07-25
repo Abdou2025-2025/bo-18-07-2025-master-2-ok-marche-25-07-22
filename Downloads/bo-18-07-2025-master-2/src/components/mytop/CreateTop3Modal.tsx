@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Trophy, Crown, Medal, Award, GripVertical, X, Sparkles } from "lucide-react";
+import { useModalScrollClose } from "@/hooks/useModalScrollClose";
 
 interface Player {
   id: string;
@@ -35,6 +36,14 @@ const CreateTop3Modal: React.FC<CreateTop3ModalProps> = ({
   const [players, setPlayers] = useState<Player[]>(likedPlayers);
   const [topTitle, setTopTitle] = useState("");
   const [topDescription, setTopDescription] = useState("");
+  
+  // Hook pour la fermeture par scroll
+  const modalRef = useModalScrollClose({
+    isOpen,
+    onClose,
+    threshold: 70,
+    enabled: true
+  });
 
   React.useEffect(() => {
     setPlayers(likedPlayers);
@@ -70,7 +79,10 @@ const CreateTop3Modal: React.FC<CreateTop3ModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md mx-auto max-h-[90vh] overflow-y-auto p-0 gap-0 bg-background">
+      <DialogContent 
+        ref={modalRef}
+        className="modal-smooth-close max-w-md mx-auto max-h-[90vh] overflow-y-auto p-0 gap-0 bg-background"
+      >
         <DialogHeader className="p-6 pb-4 border-b border-border/50">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-xl font-bold flex items-center gap-2">

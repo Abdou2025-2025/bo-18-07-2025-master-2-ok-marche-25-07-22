@@ -7,7 +7,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 export function AppLayout() {
   return (
     <ErrorBoundary>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background flex flex-col">
         <Suspense 
           fallback={
             <div className="min-h-screen flex items-center justify-center">
@@ -15,7 +15,7 @@ export function AppLayout() {
             </div>
           }
         >
-          <main className="pb-20">
+          <main className="flex-1 pb-24">
             <Outlet />
           </main>
         </Suspense>

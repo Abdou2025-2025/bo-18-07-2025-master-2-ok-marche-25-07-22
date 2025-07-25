@@ -22,11 +22,34 @@ export default function ClubCreatePostModal({
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFileType, setSelectedFileType] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  // Proper cleanup for blob URLs
+  useEffect(() => {
+    if (selectedFile) {
+      const url = URL.createObjectURL(selectedFile);
+      setPreviewUrl(url);
+      return () => URL.revokeObjectURL(url);
+    } else {
+      setPreviewUrl(null);
+    }
+  }, [selectedFile]);
+
+  // Cleanup when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setText("");
+      setSelectedFile(null);
+      setSelectedFileType(null);
+      setPreviewUrl(null);
+    }
+  }, [isOpen]);
 
   const reset = () => {
     setText("");
     setSelectedFile(null);
     setSelectedFileType(null);
+    setPreviewUrl(null);
   };
 
   const handlePublish = () => {
@@ -71,14 +94,14 @@ export default function ClubCreatePostModal({
                 <div className="flex items-center gap-2">
                   {selectedFileType === 'image' ? <Image className="w-5 h-5 text-blue-500" /> : <Video className="w-5 h-5 text-red-500" />}
                   <span className="text-sm font-medium truncate flex-1">{selectedFile.name}</span>
-                  <Button size="icon" variant="ghost" onClick={() => { setSelectedFile(null); setSelectedFileType(null); }} className="rounded-full hover:bg-destructive/10">✕</Button>
+                  <Button size="icon" variant="ghost" onClick={() => { setSelectedFile(null); setSelectedFileType(null); setPreviewUrl(null); }} className="rounded-full hover:bg-destructive/10">✕</Button>
                 </div>
               )}
-              {selectedFile && selectedFileType === 'image' && (
-                <img src={URL.createObjectURL(selectedFile)} alt="Aperçu" className="w-full h-40 object-cover rounded-lg border border-border/30 shadow" />
+              {previewUrl && selectedFileType === 'image' && (
+                <img src={previewUrl} alt="Aperçu" className="w-full h-40 object-cover rounded-lg border border-border/30 shadow" />
               )}
-              {selectedFile && selectedFileType === 'video' && (
-                <video src={URL.createObjectURL(selectedFile)} className="w-full h-40 object-cover rounded-lg border border-border/30 shadow" controls />
+              {previewUrl && selectedFileType === 'video' && (
+                <video src={previewUrl} className="w-full h-40 object-cover rounded-lg border border-border/30 shadow" controls />
               )}
             </div>
           )}

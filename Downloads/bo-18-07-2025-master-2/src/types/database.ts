@@ -64,6 +64,11 @@ export interface Player {
   age?: number;
   ranking?: number;
   trend?: 'up' | 'down' | 'stable';
+  trophies?: {
+    club: string[];
+    national: string[];
+    total: number;
+  };
   created_at: string;
   updated_at: string;
 

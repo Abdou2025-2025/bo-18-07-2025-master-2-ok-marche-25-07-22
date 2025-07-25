@@ -1,5 +1,5 @@
 import React from 'react';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { PlayerCard } from "@/components/player/PlayerCard";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { ErrorState } from "@/components/common/ErrorState";
@@ -12,9 +12,11 @@ import { Bell, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useSupabaseTable } from "@/hooks/useSupabaseTable";
+import { useBallonDorOdds } from "@/hooks/useBallonDorOdds";
 import { Link } from "react-router-dom";
 import type { Player } from "@/types";
 import { Trophy } from "lucide-react";
+import playersData from '@/data/players.json';
 
 function getCountdown(targetDate: Date) {
   const now = new Date();
@@ -34,23 +36,42 @@ export default function Home() {
   const [notificationCount, setNotificationCount] = useState(3);
   const { toast } = useToast();
 
-  // Charger les joueurs depuis Supabase
-  const {
-    data: playersData,
-    loading: playersLoading,
-    error: playersError,
-    usingLocalStorage,
-    refetch
-  } = useSupabaseTable<Player>('players', undefined, 'id, slug, name, position, club, photo, votes, country, age, ranking, trend, stats, reason');
+  // Forcer l'utilisation des données locales pour les cotes bookmakers (comme dans Ranking)
+  const players = playersData as Player[];
   
-  // Top 5 calculé depuis les données Supabase, trié par votes
-  const top5Ranking = playersData
-    .sort((a, b) => (b.votes || 0) - (a.votes || 0)) // Tri décroissant par votes
-    .slice(0, 5)
-    .map((player, index) => ({
-      ...player,
-      rank: index + 1
-    }));
+  // Hook pour les vraies cotes du Ballon d'Or 2025
+  const { 
+    odds: bookmakerOdds, 
+    topFavorites,
+    loading: oddsLoading, 
+    error: oddsError, 
+    lastUpdate: oddsLastUpdate, 
+    isLive,
+    refreshOdds,
+    refreshLiveOdds 
+  } = useBallonDorOdds(players);
+
+  // Top 5 calculé selon les vraies cotes bookmakers (comme dans Ranking)
+  const top5Ranking = useMemo(() => {
+    if (!players || players.length === 0) {
+      return [];
+    }
+
+    return players
+      .sort((a, b) => {
+        const oddsA = bookmakerOdds[a.id]?.odds || 999;
+        const oddsB = bookmakerOdds[b.id]?.odds || 999;
+        return oddsA - oddsB; // Tri par cotes croissantes (meilleure cote = favori)
+      })
+      .slice(0, 5)
+      .map((player, index) => ({
+        ...player,
+        rank: index + 1,
+        odds: bookmakerOdds[player.id]?.odds || 999,
+        bookmaker: bookmakerOdds[player.id]?.bookmaker || 'Unknown',
+        confidence: bookmakerOdds[player.id]?.confidence || 0
+      }));
+  }, [players, bookmakerOdds]);
 
   const handleViewDetails = (player: Player) => {
     setSelectedPlayer(player);
@@ -70,16 +91,10 @@ export default function Home() {
   const handleVote = async (playerId: string) => {
     console.log('Vote enregistré pour le joueur:', playerId);
     
-    // Rafraîchir les données des joueurs pour mettre à jour les compteurs
-    try {
-      await refetch();
-      toast({
-        title: "Données mises à jour",
-        description: "Les compteurs de votes ont été actualisés",
-      });
-    } catch (error) {
-      console.error('Erreur lors du rafraîchissement:', error);
-    }
+    toast({
+      title: "Vote enregistré",
+      description: "Votre vote a été pris en compte",
+    });
   };
 
   const handleNotificationClick = () => {
@@ -163,17 +178,17 @@ export default function Home() {
         </div>
 
         {/* Loading state */}
-        {playersLoading && (
+        {oddsLoading && (
           <div className="text-center py-8">
-            <LoadingSpinner size="lg" text="Chargement des joueurs..." />
+            <LoadingSpinner size="lg" text="Chargement des cotes..." />
           </div>
         )}
 
         {/* Error state */}
-        {playersError && (
+        {oddsError && (
           <ErrorState 
-            title="Erreur de chargement"
-            message={playersError}
+            title="Erreur de chargement des cotes"
+            message={oddsError}
             onRetry={() => window.location.reload()}
           />
         )}
@@ -181,21 +196,28 @@ export default function Home() {
 
 
         {/* Top 5 Classement réel */}
-        {!playersLoading && playersData.length > 0 && (
+        {!oddsLoading && players.length > 0 && (
         <div className="space-y-6">
           <div className="text-center">
-            <h2 className="text-xl font-bold mb-2 text-gradient-gold">Top 5 Ballon d'Or 2025</h2>
-            <Badge variant="outline" className="text-xs mb-4">
-              {playersData.length} candidats • {usingLocalStorage ? 'Données locales' : 'Base de données'}
-            </Badge>
+            <h2 className="text-xl font-bold mb-2 text-gradient-gold">Top 5 Cotes Bookmakers</h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Cotes réelles du Ballon d'Or 2025
+              {isLive && (
+                <span className="ml-2 text-green-500">🔴 Live</span>
+              )}
+            </p>
           </div>
           <div className="grid gap-4">
             {top5Ranking.map((player, index) => (
               <PlayerCard
-                key={`${player.name}-${player.votes}`}
+                key={`${player.name}-${player.ranking}`}
                 player={player}
                 onViewDetails={handleViewDetails}
                 variant="default"
+                displayType="bookmakers"
+                bookmakerOdds={player.odds}
+                bookmaker={player.bookmaker}
+                confidence={player.confidence}
               />
             ))}
           </div>

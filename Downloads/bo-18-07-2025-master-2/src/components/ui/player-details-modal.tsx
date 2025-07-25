@@ -10,6 +10,7 @@ import { usePlayerActions } from "@/hooks/usePlayerActions";
 import { useVoteSync } from "@/hooks/useVoteSync";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useModalScrollClose } from "@/hooks/useModalScrollClose";
 import { cn } from "@/lib/utils";
 import type { Player } from "@/types";
 import { supabase } from "@/lib/supabase";
@@ -53,7 +54,11 @@ interface Player {
     assists: number;
     matches: number;
     rating: number;
-    trophies?: string[];
+  };
+  trophies?: {
+    club: string[];
+    national: string[];
+    total: number;
   };
   reason?: string;
 }
@@ -82,6 +87,14 @@ export const PlayerDetailsModal = ({
   const { user } = useAuth();
   const { voteForPlayer } = usePlayerActions();
   
+  // Hook pour la fermeture par scroll
+  const modalRef = useModalScrollClose({
+    isOpen,
+    onClose,
+    threshold: 80,
+    enabled: true
+  });
+  
   // State pour les stats API
   const [playerStats, setPlayerStats] = useState<any>(null);
   const [loadingStats, setLoadingStats] = useState(false);
@@ -93,11 +106,6 @@ export const PlayerDetailsModal = ({
 
   useEffect(() => {
     if (!player) return;
-    
-    // Debug: afficher les données du joueur
-    console.log('Player data:', player);
-    console.log('Player stats:', player.stats);
-    console.log('Player reason:', player.reason);
     
     // Utiliser directement les données du joueur depuis Supabase
     const playerStats = {
@@ -114,21 +122,26 @@ export const PlayerDetailsModal = ({
     setStatsError(null);
   }, [player]);
 
-  // Synchronisation votes Supabase
+  // Synchronisation votes Supabase - utiliser la même source que Ranking
   useEffect(() => {
     if (!player || !supabase) return;
     let isMounted = true;
     const fetchVotes = async () => {
       try {
-        const { count, error } = await supabase
-          .from("user_votes")
-          .select("*", { count: "exact", head: true })
-          .eq("player_id", player.id);
+        // Utiliser la même source que Ranking (table players)
+        const { data, error } = await supabase
+          .from("players")
+          .select("votes")
+          .eq("id", player.id)
+          .single();
         
         if (isMounted) {
-          // Utiliser le count de Supabase ou la valeur de player.votes comme fallback
-          const voteCount = !error && typeof count === 'number' ? count : (player.votes || 0);
-          setVoteCount(voteCount);
+          if (!error && data) {
+            setVoteCount(data.votes || 0);
+          } else {
+            // Fallback sur la valeur du player
+            setVoteCount(player.votes || 0);
+          }
         }
       } catch (error) {
         console.error('Erreur lors de la récupération des votes:', error);
@@ -138,7 +151,7 @@ export const PlayerDetailsModal = ({
       }
     };
     fetchVotes();
-    const interval = setInterval(fetchVotes, 10000);
+    const interval = setInterval(fetchVotes, 5000); // Rafraîchir plus fréquemment
     return () => { isMounted = false; clearInterval(interval); };
   }, [player]);
 
@@ -165,9 +178,26 @@ export const PlayerDetailsModal = ({
       const success = await handleVoteWithSync(
         player.id, 
         player.name,
-        () => {
-          // Callback de succès pour synchroniser les données
-          setVoteCount(prev => (prev || 0) + 1);
+        async () => {
+          // Callback de succès pour synchroniser les données depuis Supabase
+          try {
+            const { data, error } = await supabase
+              .from("players")
+              .select("votes")
+              .eq("id", player.id)
+              .single();
+            
+            if (!error && data) {
+              setVoteCount(data.votes || 0);
+            } else {
+              // Fallback sur l'incrémentation locale
+              setVoteCount(prev => (prev || 0) + 1);
+            }
+          } catch (error) {
+            console.error('Erreur lors de la synchronisation des votes:', error);
+            // Fallback sur l'incrémentation locale
+            setVoteCount(prev => (prev || 0) + 1);
+          }
           onVote(player.id);
         }
       );
@@ -191,7 +221,10 @@ export const PlayerDetailsModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md mx-auto max-h-[90vh] overflow-y-auto p-0 bg-background border-border">
+      <DialogContent 
+        ref={modalRef}
+        className="modal-smooth-close max-w-md mx-auto max-h-[90vh] overflow-y-auto p-0 bg-background border-border"
+      >
         <DialogTitle className="sr-only">
           Détails du joueur {player.name}
         </DialogTitle>
@@ -299,14 +332,46 @@ export const PlayerDetailsModal = ({
               </div>
               {/* Trophées */}
               <div>
-                <h4 className="font-medium mb-2">Trophées cette saison</h4>
-                <div className="flex flex-wrap gap-2">
-                  {stats.trophies && stats.trophies.length > 0 ? stats.trophies.map((trophy, index) => (
-                    <Badge key={index} variant="outline" className="btn-golden-outline">
-                      <Trophy className="w-3 h-3 mr-1" />
-                      {trophy}
+                <h4 className="font-medium mb-2 flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-yellow-500" />
+                  Trophées cette saison
+                  {player?.trophies && player.trophies.total > 0 && (
+                    <Badge className="bg-yellow-500/90 text-yellow-900 text-xs font-bold">
+                      {player.trophies.total}
                     </Badge>
-                  )) : <span className="text-xs text-muted-foreground">Aucun trophée</span>}
+                  )}
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {player?.trophies && player.trophies.total > 0 ? (
+                    <>
+                      {/* Trophées club */}
+                      {player.trophies.club.length > 0 && (
+                        <div className="w-full mb-2">
+                          <span className="text-xs text-muted-foreground font-medium">Club:</span>
+                        </div>
+                      )}
+                      {player.trophies.club.map((trophy, index) => (
+                        <Badge key={`club-${index}`} variant="outline" className="btn-golden-outline">
+                          <Trophy className="w-3 h-3 mr-1" />
+                          {trophy}
+                        </Badge>
+                      ))}
+                      {/* Trophées nationaux */}
+                      {player.trophies.national.length > 0 && (
+                        <div className="w-full mb-2 mt-3">
+                          <span className="text-xs text-muted-foreground font-medium">Sélection:</span>
+                        </div>
+                      )}
+                      {player.trophies.national.map((trophy, index) => (
+                        <Badge key={`national-${index}`} variant="outline" className="btn-golden-outline bg-blue-500/10 border-blue-500/20">
+                          <Trophy className="w-3 h-3 mr-1" />
+                          {trophy}
+                        </Badge>
+                      ))}
+                    </>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Aucun trophée</span>
+                  )}
                 </div>
               </div>
             </TabsContent>

@@ -18,8 +18,16 @@ export interface Player {
   last_name?: string;
   image_url?: string;
   reason?: string;
+  trophies?: PlayerTrophies;
+  individual_awards?: string[];
   created_at?: string;
   updated_at?: string;
+}
+
+export interface PlayerTrophies {
+  club: string[];
+  national: string[];
+  total: number;
 }
 
 export interface PlayerStats {

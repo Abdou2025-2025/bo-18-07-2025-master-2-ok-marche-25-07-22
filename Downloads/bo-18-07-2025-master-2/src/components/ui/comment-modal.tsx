@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +34,14 @@ export const CommentModal = ({ isOpen, onClose, postId }: CommentModalProps) => 
   const [showMentions, setShowMentions] = useState(false);
   const [mentionQuery, setMentionQuery] = useState("");
   const { toast } = useToast();
+  
+  useEffect(() => {
+    console.log('CommentModal rendu, isOpen:', isOpen, 'postId:', postId);
+  }, [isOpen, postId]);
 
+  // Utilisation simple du ref pour la modale commentaires
+  const modalRef = useRef<HTMLDivElement>(null);
+  
   // Mock users for mentions
   const mockUsers = [
     { id: "1", name: "Sophie Martin", avatar: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=100&h=100&fit=crop" },
@@ -139,15 +146,29 @@ export const CommentModal = ({ isOpen, onClose, postId }: CommentModalProps) => 
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md max-h-[80vh] flex flex-col relative">
-        <Button size="icon" className="absolute top-3 right-3 bg-yellow-400 hover:bg-yellow-500 text-white rounded-full shadow z-10" onClick={handleClose} aria-label="Fermer">
-          ✕
-        </Button>
+      <DialogContent 
+        ref={modalRef}
+        className="modal-smooth-close max-w-md max-h-[80vh] flex flex-col relative"
+      >
+        {/* Fallback si postId est manquant */}
+        {!postId && (
+          <div className="text-red-500 p-4">Erreur : postId manquant</div>
+        )}
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MessageCircle className="w-5 h-5 text-primary" />
-            Commentaires
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="flex items-center gap-2">
+              <MessageCircle className="w-5 h-5 text-primary" />
+              Commentaires
+            </DialogTitle>
+            <Button 
+              size="sm" 
+              variant="ghost" 
+              onClick={handleClose}
+              className="h-8 w-8 p-0"
+            >
+              ✕
+            </Button>
+          </div>
           <DialogDescription>
             {comments.length} commentaire{comments.length !== 1 ? 's' : ''}
             {replyingTo && " - Réponse en cours"}

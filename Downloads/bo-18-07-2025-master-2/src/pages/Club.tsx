@@ -162,6 +162,12 @@ export default function Club() {
   const [showMediaModal, setShowMediaModal] = useState(false);
   const [selectedPost, setSelectedPost] = useState<any>(null);
   const [editingPost, setEditingPost] = useState<any>(null);
+  
+  // Debug useEffect
+  useEffect(() => {
+    console.log('State changed - showComments:', showComments, 'selectedPost:', selectedPost);
+  }, [showComments, selectedPost]);
+  
   const [loading, setLoading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFileType, setSelectedFileType] = useState<'image' | 'video' | null>(null);
@@ -172,158 +178,211 @@ export default function Club() {
   const currentUserId = user?.id || "guest-user";
   const { toast } = useToast();
 
-  // Charger les posts utilisateur depuis Supabase
-  useEffect(() => {
-    const loadUserPosts = async () => {
-      setLoading(true);
-      try {
-        if (supabase) {
-          const { data, error } = await supabase
-            .from('user_posts')
-            .select('*, profiles(*)')
-            .order('created_at', { ascending: false });
-          
-          if (error) throw error;
-          setUserPosts(data || []);
-        } else {
-          // localStorage fallback
-          const stored = JSON.parse(localStorage.getItem('userPosts') || '[]');
-          setUserPosts(stored);
-        }
-      } catch (error) {
-        console.error('Error loading user posts:', error);
-        toast({
-          title: "Erreur de chargement",
-          description: "Impossible de charger vos publications",
-          variant: "destructive"
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
+  // États pour l'optimisation
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [lastFetchTime, setLastFetchTime] = useState<number>(0);
+  const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+  // Fonction optimisée pour charger les posts avec toutes les interactions en une seule requête
+  const loadOptimizedPosts = async (pageNum: number = 0, isRefresh: boolean = false) => {
+    if (!supabase || !isAuthenticated) return;
+
+    const now = Date.now();
+    const isCacheValid = now - lastFetchTime < CACHE_DURATION;
     
+    // Si ce n'est pas un refresh et que le cache est valide, ne pas recharger
+    if (!isRefresh && isCacheValid && pageNum === 0) {
+      return;
+    }
+
+    try {
+      setLoading(pageNum === 0);
+      setIsLoadingMore(pageNum > 0);
+
+      const POSTS_PER_PAGE = 10;
+      const from = pageNum * POSTS_PER_PAGE;
+      const to = from + POSTS_PER_PAGE - 1;
+
+      // Requête simplifiée sans JOINs complexes
+      const { data: postsData, error: postsError } = await supabase
+        .from('user_posts')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(from, to);
+
+      if (postsError) throw postsError;
+
+      if (postsData) {
+        // Charger les profils utilisateurs en parallèle
+        const userIds = [...new Set(postsData.map(post => post.user_id))];
+        const { data: profilesData } = await supabase
+          .from('profiles')
+          .select('id, name, avatar, is_admin')
+          .in('id', userIds);
+
+        // Charger les likes en parallèle
+        const postIds = postsData.map(post => post.id);
+        const { data: likesData } = await supabase
+          .from('user_post_likes')
+          .select('post_id, user_id')
+          .in('post_id', postIds);
+
+        // Charger les commentaires en parallèle
+        const { data: commentsData } = await supabase
+          .from('user_post_comments')
+          .select('id, post_id, user_id, content, likes, created_at')
+          .in('post_id', postIds)
+          .order('created_at', { ascending: true });
+
+        // Charger les favoris en parallèle
+        const { data: favoritesData } = await supabase
+          .from('user_post_favorites')
+          .select('post_id, user_id')
+          .in('post_id', postIds);
+
+        // Organiser les données
+        const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
+        const likesByPost = new Map();
+        const commentsByPost = new Map();
+        const favoritesByPost = new Map();
+
+        // Organiser les likes par post
+        likesData?.forEach(like => {
+          if (!likesByPost.has(like.post_id)) {
+            likesByPost.set(like.post_id, []);
+          }
+          likesByPost.get(like.post_id).push(like.user_id);
+        });
+
+        // Organiser les commentaires par post
+        commentsData?.forEach(comment => {
+          if (!commentsByPost.has(comment.post_id)) {
+            commentsByPost.set(comment.post_id, []);
+          }
+          commentsByPost.get(comment.post_id).push(comment);
+        });
+
+        // Organiser les favoris par post
+        favoritesData?.forEach(fav => {
+          if (!favoritesByPost.has(fav.post_id)) {
+            favoritesByPost.set(fav.post_id, []);
+          }
+          favoritesByPost.get(fav.post_id).push(fav.user_id);
+        });
+
+        // Traitement des posts
+        const processedPosts = postsData.map(post => {
+          const profile = profilesMap.get(post.user_id);
+          const likes = likesByPost.get(post.id) || [];
+          const comments = commentsByPost.get(post.id) || [];
+          const favorites = favoritesByPost.get(post.id) || [];
+          
+          return {
+            id: post.id,
+            user: {
+              id: post.user_id,
+              name: profile?.name || 'Utilisateur',
+              avatar: profile?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop',
+              verified: profile?.is_admin || false
+            },
+            content: post.content || "",
+            image: post.image_url,
+            video: post.video_url,
+            poll: post.poll_data,
+            likes: likes.length,
+            comments: comments.length,
+            shares: post.shares || 0,
+            timestamp: new Date(post.created_at).toLocaleString('fr-FR'),
+            type: post.post_type || "post",
+            isLiked: likes.includes(currentUserId),
+            likedBy: likes,
+            isFavorite: favorites.includes(currentUserId),
+            isReported: false,
+            canEdit: post.user_id === currentUserId
+          };
+        });
+
+        // Mettre à jour les commentaires
+        const commentsByPostObj: { [key: string]: Comment[] } = {};
+        commentsByPost.forEach((comments, postId) => {
+          commentsByPostObj[postId] = comments.map(comment => ({
+            id: comment.id,
+            user_id: comment.user_id,
+            post_id: comment.post_id,
+            content: comment.content,
+            likes: comment.likes,
+            created_at: comment.created_at,
+            user: profilesMap.get(comment.user_id) ? {
+              name: profilesMap.get(comment.user_id)!.name,
+              avatar: profilesMap.get(comment.user_id)!.avatar
+            } : undefined
+          }));
+        });
+
+        setPostComments(prev => ({ ...prev, ...commentsByPostObj }));
+
+        // Mettre à jour les posts
+        if (pageNum === 0) {
+          setUserPosts(postsData);
+          setPosts([...processedPosts, ...initialFeedData.map(demo => ({ 
+            ...demo, 
+            isFavorite: favoritesByPost.has(demo.id) 
+          }))]);
+        } else {
+          setUserPosts(prev => [...prev, ...postsData]);
+          setPosts(prev => [...prev, ...processedPosts]);
+        }
+
+        // Vérifier s'il y a plus de données
+        setHasMore(postsData.length === POSTS_PER_PAGE);
+        setPage(pageNum);
+        setLastFetchTime(now);
+      }
+    } catch (error) {
+      console.error('Error loading optimized posts:', error);
+      toast({
+        title: "Erreur de chargement",
+        description: "Impossible de charger les publications",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+      setIsLoadingMore(false);
+    }
+  };
+
+  // Charger les posts optimisés
+  useEffect(() => {
     if (isAuthenticated && user) {
-      loadUserPosts();
+      loadOptimizedPosts(0, true);
     }
   }, [user, isAuthenticated]);
 
-  // Charger les likes et commentaires pour chaque post
-  useEffect(() => {
-    const loadPostInteractions = async () => {
-      if (!supabase) return;
-
-      try {
-        // Charger les likes
-        const { data: likesData } = await supabase
-          .from('user_post_likes')
-          .select('post_id, user_id');
-
-        // Charger les commentaires avec profils utilisateur
-        const { data: commentsData } = await supabase
-          .from('user_post_comments')
-          .select(`
-            id,
-            user_id,
-            post_id,
-            content,
-            likes,
-            created_at,
-            profiles(name, avatar)
-          `)
-          .order('created_at', { ascending: true });
-
-        // Organiser les données
-        if (likesData) {
-          const likesByPost: { [key: string]: string[] } = {};
-          likesData.forEach(like => {
-            if (!likesByPost[like.post_id]) likesByPost[like.post_id] = [];
-            likesByPost[like.post_id].push(like.user_id);
-          });
-
-          // Mettre à jour les posts avec les likes
-          setPosts(prevPosts => prevPosts.map(post => ({
-            ...post,
-            likedBy: likesByPost[post.id] || [],
-            isLiked: likesByPost[post.id]?.includes(currentUserId) || false,
-            likes: (likesByPost[post.id] || []).length
-          })));
-        }
-
-        if (commentsData) {
-          const commentsByPost: { [key: string]: Comment[] } = {};
-          commentsData.forEach(comment => {
-            if (!commentsByPost[comment.post_id]) commentsByPost[comment.post_id] = [];
-            commentsByPost[comment.post_id].push({
-              ...comment,
-              user: comment.profiles ? {
-                name: comment.profiles.name,
-                avatar: comment.profiles.avatar
-              } : undefined
-            });
-          });
-          setPostComments(commentsByPost);
-
-          // Mettre à jour le nombre de commentaires
-          setPosts(prevPosts => prevPosts.map(post => ({
-            ...post,
-            comments: (commentsByPost[post.id] || []).length
-          })));
-        }
-      } catch (error) {
-        console.error('Error loading interactions:', error);
-      }
-    };
-
-    loadPostInteractions();
-  }, [currentUserId]);
-
-  // Charger les favoris réels de l'utilisateur dès que user est prêt
-  useEffect(() => {
-    const fetchFavorites = async () => {
-      if (!isAuthenticated || !user || !supabase) return;
-      try {
-        const { data: favs, error } = await supabase
-          .from('user_post_favorites')
-          .select('post_id')
-          .eq('user_id', user.id);
-        if (error) throw error;
-        setFavoritePostIds((favs || []).map(f => f.post_id));
-      } catch (e) {
-        setFavoritePostIds([]);
-      }
-    };
-    fetchFavorites();
-  }, [user, isAuthenticated, supabase]);
-
-  // Convertir les posts Supabase en format d'affichage, en injectant l'état favoris
-  useEffect(() => {
-    if (userPosts.length > 0) {
-      const convertedPosts = userPosts.map(post => ({
-        id: post.id,
-        user: {
-          id: post.user_id,
-          name: post.profiles?.name || 'Utilisateur',
-          avatar: post.profiles?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop',
-          verified: post.profiles?.isAdmin || false
-        },
-        content: post.content || "",
-        image: post.image_url,
-        video: post.video_url,
-        poll: post.poll_data,
-        likes: post.likes || 0,
-        comments: post.comments_count || 0,
-        shares: post.shares || 0,
-        timestamp: new Date(post.created_at).toLocaleString('fr-FR'),
-        type: post.post_type || "post",
-        isLiked: false,
-        likedBy: [],
-        isFavorite: favoritePostIds.includes(post.id),
-        isReported: false,
-        canEdit: post.user_id === currentUserId
-      }));
-      setPosts([...convertedPosts, ...initialFeedData.map(demo => ({ ...demo, isFavorite: favoritePostIds.includes(demo.id) }))]);
+  // Fonction pour charger plus de posts (pagination)
+  const loadMorePosts = () => {
+    if (!isLoadingMore && hasMore) {
+      loadOptimizedPosts(page + 1);
     }
-  }, [userPosts, profile, currentUserId, favoritePostIds]);
+  };
+
+  // Fonction pour rafraîchir les données
+  const refreshPosts = () => {
+    loadOptimizedPosts(0, true);
+  };
+
+  // Optimisation : Mettre à jour les posts après création/modification
+  const updatePostInCache = (updatedPost: any) => {
+    setUserPosts(prev => prev.map(p => p.id === updatedPost.id ? updatedPost : p));
+    setPosts(prev => prev.map(p => p.id === updatedPost.id ? updatedPost : p));
+  };
+
+  // Optimisation : Ajouter un nouveau post au cache
+  const addPostToCache = (newPost: any) => {
+    setUserPosts(prev => [newPost, ...prev]);
+    setPosts(prev => [newPost, ...prev]);
+  };
 
   const requireAuth = (action: () => void) => {
     if (!isAuthenticated) {
@@ -349,6 +408,18 @@ export default function Club() {
 
     const post = posts.find(p => p.id === postId);
     const hasLiked = post?.likedBy?.includes(currentUserId) || false;
+    
+    // Optimisation : Mise à jour optimiste de l'UI
+    const updatedPost = {
+      ...post,
+      isLiked: !hasLiked,
+      likedBy: hasLiked 
+        ? post.likedBy.filter(id => id !== currentUserId)
+        : [...post.likedBy, currentUserId],
+      likes: hasLiked ? post.likes - 1 : post.likes + 1
+    };
+    
+    setPosts(prev => prev.map(p => p.id === postId ? updatedPost : p));
     
     try {
       if (supabase) {
@@ -409,6 +480,9 @@ export default function Club() {
   };
 
   const handleComment = (post: any) => {
+    console.log('handleComment called with post:', post);
+    console.log('Setting selectedPost to:', post);
+    console.log('Setting showComments to true');
     setSelectedPost(post);
     setShowComments(true);
   };
@@ -653,6 +727,9 @@ export default function Club() {
         isReported: false,
         canEdit: true
       };
+      
+      // Optimisation : Ajouter directement au cache local
+      addPostToCache(dataToInsert);
       setPosts([newPostData, ...posts]);
       setUserPosts([dataToInsert, ...userPosts]);
       // Reset form
@@ -700,7 +777,7 @@ export default function Club() {
         if (selectedFile.size > 10 * 1024 * 1024) {
           throw new Error("Le fichier est trop volumineux (max 10MB)");
         }
-        mediaUrl = URL.createObjectURL(selectedFile);
+        mediaUrl = await uploadToSupabaseStorage(selectedFile, selectedFileType === 'video' ? 'videos' : 'images');
       }
 
       if (supabase) {
@@ -1074,6 +1151,48 @@ export default function Club() {
           onReport={() => {}}
         />
 
+        {/* Loading indicator */}
+        {loading && (
+          <div className="flex justify-center py-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          </div>
+        )}
+
+        {/* Load more button */}
+        {hasMore && !loading && (
+          <div className="flex justify-center py-4">
+            <Button 
+              onClick={loadMorePosts}
+              disabled={isLoadingMore}
+              variant="outline"
+              className="w-full max-w-xs"
+            >
+              {isLoadingMore ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mr-2"></div>
+                  Chargement...
+                </>
+              ) : (
+                'Charger plus de posts'
+              )}
+            </Button>
+          </div>
+        )}
+
+        {/* Refresh button */}
+        {!loading && posts.length > 0 && (
+          <div className="flex justify-center py-2">
+            <Button 
+              onClick={refreshPosts}
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+            >
+              Actualiser
+            </Button>
+          </div>
+        )}
+
         {/* Recommendations Section */}
         <Card className="card-golden">
           <CardContent className="p-4 text-center space-y-3">
@@ -1098,7 +1217,10 @@ export default function Club() {
       {selectedPost && (
         <CommentModal 
           isOpen={showComments}
-          onClose={() => setShowComments(false)}
+          onClose={() => {
+            console.log('Closing comment modal');
+            setShowComments(false);
+          }}
           postId={selectedPost.id || selectedPost}
         />
       )}

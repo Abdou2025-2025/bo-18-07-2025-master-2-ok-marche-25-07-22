@@ -3,7 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Vote, Eye, TrendingUp, TrendingDown } from "lucide-react";
+import { Vote, Eye, TrendingUp, TrendingDown, Trophy, Award } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import type { Player } from "@/types/database";
@@ -15,6 +15,10 @@ interface PlayerCardProps {
   showActions?: boolean;
   onViewDetails?: (player: Player) => void;
   className?: string;
+  displayType?: "votes" | "bookmakers";
+  bookmakerOdds?: number;
+  bookmaker?: string;
+  confidence?: number;
 }
 
 export function PlayerCard({ 
@@ -22,7 +26,11 @@ export function PlayerCard({
   variant = "default", 
   showActions = true,
   onViewDetails,
-  className 
+  className,
+  displayType = "votes",
+  bookmakerOdds,
+  bookmaker,
+  confidence
 }: PlayerCardProps) {
   const navigate = useNavigate();
   const [voteCount, setVoteCount] = useState<number | null>(player.votes || 0);
@@ -98,18 +106,36 @@ export function PlayerCard({
               {player.ranking && (
                 <span className="text-xs text-muted-foreground">#{player.ranking}</span>
               )}
+              {/* Badge trophées pour version compacte */}
+              {player.trophies && player.trophies.total > 0 && (
+                <Badge className="bg-yellow-500/90 text-yellow-900 text-xs font-bold flex items-center gap-1">
+                  <Trophy className="w-2 h-2" />
+                  {player.trophies.total}
+                </Badge>
+              )}
             </div>
           </div>
           
           <div className="text-right">
             <div className="flex items-center gap-1">
-              <Vote className="w-4 h-4 text-primary" />
-              <span 
-                className="text-sm font-medium transition-all duration-300"
-                key={voteCount} // Force re-render pour animation
-              >
-                {voteCount !== null ? voteCount.toLocaleString() : (player.votes || 0).toLocaleString()}
-              </span>
+              {displayType === "bookmakers" ? (
+                <>
+                  <TrendingUp className="w-4 h-4 text-green-500" />
+                  <span className="text-sm font-medium text-green-500">
+                    {player.bookmakerOdds ? player.bookmakerOdds.toFixed(1) : "…"}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Vote className="w-4 h-4 text-primary" />
+                  <span 
+                    className="text-sm font-medium transition-all duration-300"
+                    key={voteCount} // Force re-render pour animation
+                  >
+                    {voteCount !== null ? voteCount.toLocaleString() : (player.votes || 0).toLocaleString()}
+                  </span>
+                </>
+              )}
             </div>
             {getTrendIcon()}
           </div>
@@ -142,19 +168,54 @@ export function PlayerCard({
                 #{player.ranking}
               </Badge>
             )}
+            {/* Badge trophées */}
+            {player.trophies && player.trophies.total > 0 && (
+              <Badge className="bg-yellow-500/90 text-yellow-900 text-xs font-bold flex items-center gap-1">
+                <Trophy className="w-3 h-3" />
+                {player.trophies.total}
+              </Badge>
+            )}
           </div>
           
-          {/* Trend et votes */}
+          {/* Trend et votes/cotes */}
           <div className="absolute bottom-3 right-3 flex items-center gap-2">
             {getTrendIcon()}
             <div className="flex items-center gap-1 bg-black/40 backdrop-blur-sm rounded-full px-2 py-1">
-              <Vote className="w-3 h-3 text-primary" />
-              <span 
-                className="text-xs text-white font-medium transition-all duration-300"
-                key={voteCount} // Force re-render pour animation
-              >
-                {voteCount !== null ? voteCount.toLocaleString() : "…"}
-              </span>
+                          {displayType === "bookmakers" ? (
+              <>
+                <TrendingUp className="w-3 h-3 text-green-400" />
+                <div className="flex flex-col items-end">
+                  <span className="text-xs text-white font-medium">
+                    {bookmakerOdds ? bookmakerOdds.toFixed(1) : "…"}
+                  </span>
+                  {bookmaker && (
+                    <span className="text-xs text-green-300/80">
+                      {bookmaker}
+                    </span>
+                  )}
+                  {confidence && (
+                    <div 
+                      className="w-1 h-1 rounded-full mt-1"
+                      style={{
+                        backgroundColor: confidence >= 80 ? '#10b981' : 
+                                       confidence >= 60 ? '#f59e0b' : '#ef4444'
+                      }}
+                      title={`Confiance: ${confidence}%`}
+                    />
+                  )}
+                </div>
+              </>
+            ) : (
+                <>
+                  <Vote className="w-3 h-3 text-primary" />
+                  <span 
+                    className="text-xs text-white font-medium transition-all duration-300"
+                    key={voteCount} // Force re-render pour animation
+                  >
+                    {voteCount !== null ? voteCount.toLocaleString() : "…"}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -170,6 +231,53 @@ export function PlayerCard({
               <p className="text-xs text-muted-foreground mt-1">
                 {player.country} • {player.age} ans
               </p>
+            )}
+            
+            {/* Affichage des trophées */}
+            {player.trophies && player.trophies.total > 0 && (
+              <div className="mt-2 space-y-1">
+                <div className="flex items-center gap-1 text-xs text-yellow-600 font-medium">
+                  <Trophy className="w-3 h-3" />
+                  <span>{player.trophies.total} trophée{player.trophies.total > 1 ? 's' : ''} (2024-25)</span>
+                </div>
+                
+                {/* Trophées club */}
+                {player.trophies.club.length > 0 && (
+                  <div className="text-xs text-muted-foreground">
+                    <span className="font-medium">Club:</span> {player.trophies.club.join(', ')}
+                  </div>
+                )}
+                
+                {/* Trophées nationaux */}
+                {player.trophies.national.length > 0 && (
+                  <div className="text-xs text-muted-foreground">
+                    <span className="font-medium">Sélection:</span> {player.trophies.national.join(', ')}
+                  </div>
+                )}
+              </div>
+            )}
+            
+            {/* Affichage des distinctions individuelles */}
+            {player.individual_awards && player.individual_awards.length > 0 && (
+              <div className="mt-2 space-y-1">
+                <div className="flex items-center gap-1 text-xs text-blue-600 font-medium">
+                  <Award className="w-3 h-3" />
+                  <span>Distinctions individuelles</span>
+                </div>
+                <div className="space-y-1">
+                  {player.individual_awards.slice(0, 3).map((award, index) => (
+                    <div key={index} className="text-xs text-muted-foreground flex items-center gap-1">
+                      <div className="w-1 h-1 bg-blue-400 rounded-full"></div>
+                      <span>{award}</span>
+                    </div>
+                  ))}
+                  {player.individual_awards.length > 3 && (
+                    <div className="text-xs text-blue-500 font-medium">
+                      +{player.individual_awards.length - 3} autres distinctions
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
           </div>
 

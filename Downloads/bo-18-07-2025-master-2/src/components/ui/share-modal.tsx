@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Share2, Copy, Facebook, Twitter, MessageCircle, Mail, Link } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useModalScrollClose } from "@/hooks/useModalScrollClose";
 
 interface ShareModalProps {
   isOpen: boolean;
@@ -18,6 +19,14 @@ interface ShareModalProps {
 export const ShareModal = ({ isOpen, onClose, content }: ShareModalProps) => {
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
+  
+  // Hook pour la fermeture par scroll
+  const modalRef = useModalScrollClose({
+    isOpen,
+    onClose,
+    threshold: 50,
+    enabled: true
+  });
 
   const handleCopyLink = async () => {
     try {
@@ -100,7 +109,10 @@ export const ShareModal = ({ isOpen, onClose, content }: ShareModalProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-sm mx-auto">
+      <DialogContent 
+        ref={modalRef}
+        className="modal-smooth-close max-w-sm mx-auto"
+      >
         <DialogHeader>
           <DialogTitle className="text-gradient-gold flex items-center gap-2">
             <Share2 className="w-5 h-5" />

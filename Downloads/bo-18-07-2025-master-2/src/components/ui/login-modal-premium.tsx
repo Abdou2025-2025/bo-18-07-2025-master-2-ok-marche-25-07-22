@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { useModalScrollClose } from "@/hooks/useModalScrollClose";
 import { LogIn, UserPlus, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -16,6 +17,14 @@ interface LoginModalProps {
 export const LoginModal = ({ isOpen, onClose }: LoginModalProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Hook pour la fermeture par scroll
+  const modalRef = useModalScrollClose({
+    isOpen,
+    onClose,
+    threshold: 60,
+    enabled: true
+  });
   const [loginForm, setLoginForm] = useState({
     email: "",
     password: ""
@@ -91,7 +100,10 @@ export const LoginModal = ({ isOpen, onClose }: LoginModalProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md mx-auto">
+      <DialogContent 
+        ref={modalRef}
+        className="modal-smooth-close max-w-md mx-auto"
+      >
         <DialogHeader>
           <DialogTitle className="text-gradient-gold flex items-center gap-2">
             <LogIn className="w-5 h-5" />
