@@ -1,0 +1,33 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App.tsx'
+import './index.css'
+import { AuthProvider } from '@/hooks/useAuth';
+import { BrowserRouter } from 'react-router-dom';
+
+// Performance monitoring
+if (import.meta.env.PROD) {
+  // Disable console.log in production
+  console.log = () => {};
+}
+
+// Error tracking
+window.addEventListener('error', (event) => {
+  console.error('Global error:', event.error);
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('Unhandled promise rejection:', event.reason);
+});
+
+const root = createRoot(document.getElementById("root")!);
+
+root.render(
+  <StrictMode>
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </BrowserRouter>
+  </StrictMode>
+);
